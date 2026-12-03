@@ -428,14 +428,16 @@ function goto(v){
   const hb=$('#hideSignup');if(hb)hb.onclick=hide;
   const db=$('#doSignup');
   if(db)db.onclick=async()=>{
-    const nm=$('#sName').value.trim(),u=$('#sUser').value.trim(),pw=$('#sPass').value;
+    const nm=$('#sName').value.trim(),u=$('#sUser').value.trim(),pw=$('#sPass').value,
+          phv=$('#sPhone').value.replace(/\s/g,''),adv=$('#sAddr').value.trim();
     const e=$('#sErr');const bad=m=>{e.textContent=m;e.hidden=false;};
     e.hidden=true;
     if(nm.length<2)return bad('اكتب اسمك');
     if(u.length<3)return bad('اكتب رقم موبايلك أو إيميلك');
     if(pw.length<6)return bad('كلمة السر 6 حروف على الأقل');
+    if(phv&&!/^01\d{9}$/.test(phv))return bad('رقم الموبايل لازم 11 رقم ويبدأ بـ 01');
     db.disabled=true;const lbl=db.textContent;db.textContent='جاري الإنشاء…';
-    const res=await appSignup(u,pw,nm);
+    const res=await appSignup(u,pw,nm,phv,adv);
     db.disabled=false;db.textContent=lbl;
     if(!res||res.error)bad(res&&res.error?res.error:'مش قادرين ننشئ الحساب دلوقتي · جرّب تاني');
   };

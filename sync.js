@@ -218,6 +218,7 @@ async function afterLogin(){
   try{subscribe();}catch(e){console.warn('subscribe',e);}
   try{bridgeAuth();}catch(e){}
   try{renderAllViews();}catch(e){console.warn('renderAllViews',e);}
+  if(ME.role==='customer'){try{await loadMyProfile();}catch(e){}}
   if(typeof watchMyOrders==='function')watchMyOrders();
   if(ME.role!=='customer')setTimeout(askNotif,1200);
 }
@@ -270,8 +271,31 @@ async function appLogin(role,user,pw,allowSignup){
   toast(me.role!==role?('انت داخل كـ'+(me.role==='courier'?'مندوب':(me.role==='admin'?'إدارة':'عميل'))+' · اتفتحت شاشتك')
     :(role==='admin'?'أهلاً بيك في لوحة تحكم وصلي':(role==='courier'?'أهلاً بيك يا مندوب':'أهلاً بيك في وصلي')));
 }
+/* بيانات العميل المحفوظة: بتتقرأ مرة عند الدخول وبتتستخدم في تعبئة فورم الطلب */
+function prefillForm(){
+  try{
+    if(typeof st==='undefined'||!st.form||!ME||!ME.profile)return;
+    const p=ME.profile;
+    if(!st.form.n&&p.n)st.form.n=p.n;
+    if(!st.form.ph&&p.ph)st.form.ph=p.ph;
+    if(!st.form.ad&&p.ad)st.form.ad=p.ad;
+  }catch(e){}
+}
+async function loadMyProfile(){
+  if(!DB||!ME||ME.role!=='customer')return null;
+  try{
+    const r=await DB.from('customers').select('name,phone,address').limit(1);
+    if(r&&!r.error&&r.data&&r.data.length){
+      const c=r.data[0];
+      ME.profile={n:c.name||'',ph:c.phone||'',ad:c.address||''};
+      prefillForm();
+      return ME.profile;
+    }
+  }catch(e){}
+  return null;
+}
 /* إنشاء حساب عميل جديد: اسم + اسم مستخدم (موبايل أو إيميل) + كلمة سر */
-async function appSignup(user,pw,name){
+async function appSignup(user,pw,name,phone,address){
   if(!DB)return {error:'مفيش اتصال بالسيرفر'};
   const u=String(user||'').trim().toLowerCase();
   const ph=u.replace(/\D/g,'');
@@ -291,7 +315,9 @@ async function appSignup(user,pw,name){
   ME=me;SEEN=null;
   try{localStorage.removeItem(LOGOUT_KEY);}catch(e){}
   try{saveSess(sg.data.session);}catch(e){}
-  try{await DB.rpc('upsert_my_customer',{p_name:name||'',p_phone:isPhone?ph:''});}catch(e){}
+  const phv=String(phone||'').replace(/\D/g,'')||(isPhone?ph:'');
+  try{await DB.rpc('upsert_my_customer',{p_name:name||'',p_phone:phv,p_address:String(address||'')});}catch(e){}
+  try{ME.profile={n:name||'',ph:phv,ad:String(address||'')};prefillForm();}catch(e){}
   try{await afterLogin();}catch(e){console.warn('afterLogin',e);}
   try{const stuck=document.querySelector('#v-clogin.on');if(stuck)show(ROLE_VIEW[me.role]);}catch(e){}
   toast('أهلاً بيك في وصلي يا '+(name||''));
@@ -452,6 +478,7 @@ function renderAMap(){
       try{await syncLoad();}catch(e){}
       try{subscribe();}catch(e){}
       try{bridgeAuth();}catch(e){}
+      try{if(ME.role==='customer')await loadMyProfile();}catch(e){}
       /* مهم: أي صفحة بتتفتح والدخول شغال لازم تفتح على شاشة صاحب الحساب،
          مش على شاشة دخول ولا على شاشة دور تاني */
       try{
