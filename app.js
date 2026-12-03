@@ -415,7 +415,6 @@ function guardRoute(){
 window.addEventListener('hashchange',()=>{setTimeout(guardRoute,0);});
 /* دخول الإدارة من أي شاشة دخول (عميل أو مندوب) — من غير تاب ظاهر للناس */
 (function(){const b=$('#admBack');if(b)b.onclick=()=>show('customer');})();
-(function(){const b=$('#toAdmin');if(b)b.onclick=()=>show('admin');})();
 function goto(v){
   if(v==='customer'&&!auth.customer)v='clogin';
   if(v==='courier'&&!auth.courier)v='klogin';
