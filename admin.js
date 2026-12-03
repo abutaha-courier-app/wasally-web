@@ -26,19 +26,18 @@ function pgSlice(key,list){
 function pager(key,pg){
   const total=pg.total,p=pg.p,pages=pg.pages;
   const shown=pg.rows.length?`بيت عرض ${pg.from+1}–${pg.from+pg.rows.length} من ${total}`:`مفيش نتائج`;
-  const info=`<span class="pginfo">${shown} · صفحة <b>${p}</b> من <b>${pages}</b></span>`;
-  if(pages<=1)return `<div class="pager">${info}</div>`;
+  const info=`<div class="pginfo">${shown} · صفحة <b>${p}</b> من <b>${pages}</b></div>`;
+  if(pages<=1)return `<div class="pagerwrap">${info}</div>`;
   const nums=[];const win=1;
   for(let i=1;i<=pages;i++){
     if(i===1||i===pages||Math.abs(i-p)<=win)nums.push(i);
     else if(nums[nums.length-1]!=='...')nums.push('...');
   }
-  return `<div class="pager">
+  return `<div class="pagerwrap">${info}<div class="pager">
     <button class="pgbtn" data-pg="${key}" data-p="${p-1}" ${p===1?'disabled':''}>السابق</button>
     <div class="pgnums">${nums.map(n=>n==='...'?'<span class="pgdots">…</span>':`<button class="pgn ${n===p?'on':''}" data-pg="${key}" data-p="${n}">${n}</button>`).join('')}</div>
     <button class="pgbtn" data-pg="${key}" data-p="${p+1}" ${p===pages?'disabled':''}>التالي</button>
-    ${info}
-  </div>`;
+  </div></div>`;
 }
 function bindPager(root,key,redraw){
   root.querySelectorAll('[data-pg]').forEach(b=>{

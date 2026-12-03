@@ -69,8 +69,14 @@ function renderCats(){
 let PAGE_N=24;
 function renderProducts(){
   const list=PRODUCTS.filter(p=>(!st.rest||p.c===st.rest)&&(st.cat==='الكل'||p.cat===st.cat)&&(!st.q||p.n.includes(st.q)));
+  const PER=24;
+  const pages=Math.max(1,Math.ceil(list.length/PER));
+  let cur=Math.round((PAGE_N||PER)/PER)||1;
+  if(cur<1)cur=1; if(cur>pages)cur=pages;
+  PAGE_N=cur*PER;
+  const from=(cur-1)*PER;
+  const shown=list.slice(from,from+PER);
   if(!list.length){const box=document.getElementById('products');if(box)box.innerHTML='<div class="empty" style="padding:28px 12px;text-align:center;color:#9a8f7c">'+(PRODUCTS.length?'مفيش منتجات مطابقة للبحث':'المنيو بيتحمّل دلوقتي… لو فضل فاضي كده يبقى مفيش منتجات مضافة')+'</div>';}
-  const shown=list.slice(0,PAGE_N);
   $('#prodCount').textContent=list.length+' صنف';
   $('#products').innerHTML=shown.map(p=>{
     const q=st.cart[p.id]||0;
@@ -79,17 +85,25 @@ function renderProducts(){
       <div class="pname">${p.n}</div><div class="pcat">${p.c}</div>
       <div class="prow"><span class="price">${money(p.p)}</span><button class="add" data-add="${p.id}">+</button></div></div>`;
   }).join('')||'<div class="empty">مفيش نتايج للبحث ده</div>';
-  if(list.length>PAGE_N){
-    const rest=list.length-PAGE_N;
-    /* ترقيم صفحات بالأرقام — مفيش «شوف كمان» */
-    const pages=Math.ceil(list.length/24), cur=Math.max(1,Math.round(PAGE_N/24));
-    let nums='';
+  if(pages>1){
+    let nums='',last=0;
     for(let i=1;i<=pages;i++){
-      if(i===1||i===pages||Math.abs(i-cur)<=1) nums+=`<button class="pgn ${i===cur?'on':''}" data-pp="${i}">${i}</button>`;
-      else if(!nums.endsWith('pgdots')) nums+='<span class="pgdots">…</span>';
+      if(i===1||i===pages||Math.abs(i-cur)<=1){
+        if(last&&i-last>1)nums+='<span class="pgdots">…</span>';
+        nums+=`<button class="pgn ${i===cur?'on':''}" data-pp="${i}">${i}</button>`;last=i;
+      }
     }
-    $('#products').insertAdjacentHTML('beforeend',`<div class="pager"><button class="pgbtn" data-pp="${cur-1}" ${cur===1?'disabled':''}>السابق</button><div class="pgnums">${nums}</div><button class="pgbtn" data-pp="${cur+1}" ${cur===pages?'disabled':''}>التالي</button></div>`);
-    document.querySelectorAll('#products [data-pp]').forEach(b=>b.onclick=()=>{const n=+b.dataset.pp;if(n<1||n>pages)return;PAGE_N=n*24;renderProducts();window.scrollTo({top:0,behavior:'smooth'});});
+    const info=`<div class="pginfo">بيت عرض ${from+1}–${from+shown.length} من ${list.length} · صفحة <b>${cur}</b> من <b>${pages}</b></div>`;
+    $('#products').insertAdjacentHTML('beforeend',`<div class="pagerwrap">${info}<div class="pager">
+      <button class="pgbtn" data-pp="${cur-1}" ${cur===1?'disabled':''}>السابق</button>
+      <div class="pgnums">${nums}</div>
+      <button class="pgbtn" data-pp="${cur+1}" ${cur===pages?'disabled':''}>التالي</button></div></div>`);
+    document.querySelectorAll('#products [data-pp]').forEach(b=>b.onclick=()=>{
+      const n=+b.dataset.pp;if(!n||n<1||n>pages||n===cur)return;
+      PAGE_N=n*PER;renderProducts();
+      try{const sc=document.getElementById('screen');if(sc)sc.scrollTop=0;}catch(e){}
+      try{window.scrollTo({top:0,behavior:'smooth'});}catch(e){}
+    });
   }
   $('#products').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addToCart(+b.dataset.add));
   if(!window.__feedMarked){window.__feedMarked=1;try{performance.mark('feed-ready');}catch(e){}}
