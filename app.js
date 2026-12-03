@@ -420,6 +420,26 @@ function goto(v){
   if(v==='myorders'&&!auth.customer)v='clogin';
   show(v);
 }
+/* إنشاء حساب عميل جديد */
+(function(){
+  const box=$('#signupBox'),show=()=>{box.hidden=false;$('#showSignup').hidden=true;},
+        hide=()=>{box.hidden=true;$('#showSignup').hidden=false;};
+  const sb=$('#showSignup');if(sb)sb.onclick=show;
+  const hb=$('#hideSignup');if(hb)hb.onclick=hide;
+  const db=$('#doSignup');
+  if(db)db.onclick=async()=>{
+    const nm=$('#sName').value.trim(),u=$('#sUser').value.trim(),pw=$('#sPass').value;
+    const e=$('#sErr');const bad=m=>{e.textContent=m;e.hidden=false;};
+    e.hidden=true;
+    if(nm.length<2)return bad('اكتب اسمك');
+    if(u.length<3)return bad('اكتب رقم موبايلك أو إيميلك');
+    if(pw.length<6)return bad('كلمة السر 6 حروف على الأقل');
+    db.disabled=true;const lbl=db.textContent;db.textContent='جاري الإنشاء…';
+    const res=await appSignup(u,pw,nm);
+    db.disabled=false;db.textContent=lbl;
+    if(!res||res.error)bad(res&&res.error?res.error:'مش قادرين ننشئ الحساب دلوقتي · جرّب تاني');
+  };
+})();
 /* دخول موحّد: اسم المستخدم (موبايل أو إيميل) + كلمة السر — والدور بيتحدد من الحساب */
 $('#cLogin').onclick=()=>{
   const u=$('#cUser').value.trim(), pw=$('#cPass').value;

@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <script>window.__errs=[];addEventListener('error',function(e){try{window.__errs.push((e.message||'')+' @'+String(e.filename||'').split('/').pop()+':'+e.lineno)}catch(_){}});addEventListener('unhandledrejection',function(e){try{window.__errs.push('promise: '+((e.reason&&e.reason.message)||e.reason))}catch(_){}});</script>
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="styles.css?v=1796282000">
+<link rel="stylesheet" href="styles.css?v=1796283000">
 <link rel="stylesheet" href="vendor/leaflet.css">
 </head>
 <body>
@@ -51,6 +51,17 @@
         <div class="err" id="cErr" hidden></div>
         <button class="confirm" id="cLogin">دخول</button>
         <div class="hint">نفس الشاشة لكل الحسابات — الدور بيتحدد من حسابك</div>
+        <button class="signupkey" id="showSignup" type="button">إنشاء حساب جديد</button>
+
+        <div id="signupBox" hidden>
+          <div class="sep"><span>حساب جديد</span></div>
+          <label>الاسم<input id="sName" type="text" placeholder="اسمك" autocomplete="name"></label>
+          <label>اسم المستخدم<input id="sUser" type="text" placeholder="رقم موبايلك أو إيميلك" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+          <label>كلمة السر<input id="sPass" type="password" placeholder="6 حروف على الأقل" autocomplete="new-password"></label>
+          <div class="err" id="sErr" hidden></div>
+          <button class="confirm" id="doSignup">إنشاء الحساب</button>
+          <button class="signupkey" id="hideSignup" type="button">رجوع للدخول</button>
+        </div>
       </div>
     </div>
   </section>
@@ -211,10 +222,10 @@
 <div class="toast" id="toast"></div>
 <script defer src="vendor/leaflet.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="app.min.js?v=1796282000"></script>
-<script src="admin.min.js?v=1796282000"></script>
-<script src="admin2.min.js?v=1796282000"></script>
-<script src="admin3.min.js?v=1796282000"></script>
-<script src="sync.min.js?v=1796282000"></script>
+<script src="app.min.js?v=1796283000"></script>
+<script src="admin.min.js?v=1796283000"></script>
+<script src="admin2.min.js?v=1796283000"></script>
+<script src="admin3.min.js?v=1796283000"></script>
+<script src="sync.min.js?v=1796283000"></script>
 </body>
 </html>

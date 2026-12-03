@@ -270,6 +270,33 @@ async function appLogin(role,user,pw,allowSignup){
   toast(me.role!==role?('انت داخل كـ'+(me.role==='courier'?'مندوب':(me.role==='admin'?'إدارة':'عميل'))+' · اتفتحت شاشتك')
     :(role==='admin'?'أهلاً بيك في لوحة تحكم وصلي':(role==='courier'?'أهلاً بيك يا مندوب':'أهلاً بيك في وصلي')));
 }
+/* إنشاء حساب عميل جديد: اسم + اسم مستخدم (موبايل أو إيميل) + كلمة سر */
+async function appSignup(user,pw,name){
+  if(!DB)return {error:'مفيش اتصال بالسيرفر'};
+  const u=String(user||'').trim().toLowerCase();
+  const ph=u.replace(/\D/g,'');
+  const isPhone=/^01\d{9}$/.test(ph);
+  const email=u.indexOf('@')>=0?u:(isPhone?ph+'@wasally.app':u+'@wasally.app');
+  let sg=null;
+  try{sg=await withTimeout(DB.auth.signUp({email,password:pw}),15000);}
+  catch(e){return {error:'السيرفر ماردّش · جرّب تاني'};}
+  if(sg&&sg.error){
+    const m=(sg.error.message||'');
+    if(/registered|exists/i.test(m))return {error:'الاسم ده مستخدم بالفعل · جرّب تدخل بيه'};
+    return {error:'مش قادرين ننشئ الحساب · جرّب تاني'};
+  }
+  if(!sg||!sg.data||!sg.data.session)return {error:'الحساب اتعمل بس محتاج تأكيد · كلّم الإدارة'};
+  let me=null;try{me=meFrom(sg.data.session);}catch(e){}
+  if(!me)return {error:'حصلت مشكلة في الحساب · جرّب تاني'};
+  ME=me;SEEN=null;
+  try{localStorage.removeItem(LOGOUT_KEY);}catch(e){}
+  try{saveSess(sg.data.session);}catch(e){}
+  try{await DB.rpc('upsert_my_customer',{p_name:name||'',p_phone:isPhone?ph:''});}catch(e){}
+  try{await afterLogin();}catch(e){console.warn('afterLogin',e);}
+  try{const stuck=document.querySelector('#v-clogin.on');if(stuck)show(ROLE_VIEW[me.role]);}catch(e){}
+  toast('أهلاً بيك في وصلي يا '+(name||''));
+  return {ok:true};
+}
 async function authSignOut(){
   /* 1) علّم إن ده خروج يدوي — يمنع أي رجوع تلقائي للجلسة */
   try{localStorage.setItem(LOGOUT_KEY,'1');}catch(e){}

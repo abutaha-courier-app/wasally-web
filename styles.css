@@ -658,3 +658,10 @@ dialog.sheet button{min-height:46px}
 
 .chip.off{color:#8a7a5e;border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.04);cursor:pointer}
 .chip.live{cursor:pointer}
+
+.signupkey{display:block;margin:10px auto 0;background:none;border:0;color:#c8a24a;font-family:inherit;font-size:12.5px;
+  cursor:pointer;padding:6px 10px;text-decoration:underline;text-underline-offset:3px}
+.signupkey:hover{color:#f0d38f}
+.sep{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:#7d7159;font-size:11px}
+.sep:before,.sep:after{content:'';flex:1;height:1px;background:rgba(255,255,255,.1)}
+#signupBox .confirm{margin-top:6px}
