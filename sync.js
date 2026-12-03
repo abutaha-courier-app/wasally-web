@@ -110,6 +110,7 @@ async function loadCatalog(){
       SHIP_ALL=!!all;SHIP_ALL_ROW_ID=all?all.id:null;
     }
     replaceArr(ZONES,rows.filter(r=>String(r.name||'').slice(0,2)!=='__').map(mapZone));
+    try{const lb=document.getElementById('locName');if(lb)lb.textContent=ZONES[st.zone]?ZONES[st.zone].n:'';}catch(e){}
   }
 }
 async function loadPrivate(){

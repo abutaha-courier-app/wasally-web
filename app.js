@@ -1,4 +1,4 @@
-const ZONES=[{n:'قها',f:15,cm:15},{n:'طوخ',f:20,cm:15}];
+const ZONES=[];   /* من الداتابيز بس — مفيش مناطق أو أسعار ثابتة في الكود */
 /* عمولة المندوب لكل منطقة — مصدر واحد لكل الأرقام (لازم يكون معرّف قبل أي رسم للشاشات) */
 function commOf(o){
   if(!o)return 0;
@@ -21,14 +21,7 @@ const CUSTOMERS=[];   /* من الداتابيز بس */
 let CLOSINGS=[];
 let ORDERS=[];   /* مفيش أي أوردر ديمو — كل الأوردرات بتيجي من الداتابيز بس */
 const RESTS=[];   /* من الداتابيز بس */
-const AROWS=[
- {id:'1051',c:'منى عبد الله',z:'قها',d:'أحمد سمير',amt:145,st:'جاري التوصيل',k:'new'},
- {id:'1050',c:'طارق حسن',z:'قها',d:'محمود ع.',amt:320,st:'مع المندوب',k:'new'},
- {id:'1049',c:'نورا سالم',z:'قها',d:'أحمد سمير',amt:95,st:'تم التسليم',k:'done'},
- {id:'1048',c:'عمرو زكي',z:'طوخ',d:'سيد إ.',amt:180,st:'تم التسليم',k:'done'},
- {id:'1047',c:'دينا فتحي',z:'طوخ',d:'محمود ع.',amt:60,st:'مؤجل لبكرة',k:'late'},
- {id:'1046',c:'حسام الدين',z:'قها',d:'لم يُوزّع',amt:75,st:'جديد',k:'new'}
-];
+const AROWS=[];   /* مفيش صفوف ثابتة — كل الأوردرات من الداتابيز */
 const COURIERS=[];   /* من الداتابيز بس */
 const STLBL={new:'جديد',done:'تم التسليم',late:'مؤجل',rej:'مرفوض'};
 const st={zone:0,cart:{},cat:'الكل',q:'',confirmed:null,pay:'cash',rest:null,form:{n:'',ph:'',ad:'',nt:''}};
@@ -491,7 +484,7 @@ $('#doLogin').onclick=()=>{
 };
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>goto(t.dataset.view));
 $('#q').oninput=e=>{st.q=e.target.value.trim();renderProducts();};
-$('#locBtn').onclick=()=>{st.zone=(st.zone+1)%ZONES.length;$('#locName').textContent=ZONES[st.zone].n;toast('منطقتك: '+ZONES[st.zone].n+' · التوصيل '+ZONES[st.zone].f+' ج.م');};
+$('#locBtn').onclick=()=>{if(!ZONES.length){toast('مفيش مناطق متاحة دلوقتي — الإدارة تضيفها');return;}st.zone=(st.zone+1)%ZONES.length;$('#locName').textContent=ZONES[st.zone].n;toast('منطقتك: '+ZONES[st.zone].n+' · التوصيل '+ZONES[st.zone].f+' ج.م');};
 $('#openCart').onclick=openSheet;
 {const ob=document.getElementById('openBar');if(ob)ob.onclick=openSheet;}
 $('#closeCart').onclick=closeSheet;
@@ -500,12 +493,6 @@ $('#closeCart').onclick=closeSheet;
 document.querySelectorAll('.roleseg .rs').forEach(b=>b.onclick=()=>show(b.dataset.go));
 {const sh=document.getElementById('sheet');sh.addEventListener('cancel',function(){closeSheet();});sh.addEventListener('click',function(e){if(e.target===sh)closeSheet();});}
 const h0=location.hash;
-const isWelcome=false;
-const cartDemo=(h0==='#cart');
-const doneDemo=(h0==='#done');
-const menuDemo=(h0==='#menu');
-if(cartDemo||doneDemo){st.cart={1:1,2:1,6:1};}
-if(menuDemo){st.rest='مطعم البرنس';}
 /* رسالة ترحيب مؤقتة فوق شاشة الدخول، مش بتمنع أي تفاعل تحتها */
 (function(){
   const w=document.getElementById('welcomeNote');
@@ -515,9 +502,7 @@ if(menuDemo){st.rest='مطعم البرنس';}
   setTimeout(()=>{w.classList.remove('on');setTimeout(()=>{w.hidden=true;},700);},5000);
 })();
 renderRestaurants();renderCats();renderProducts();renderMenuHead();renderCartBar();renderCourier();if(typeof renderAdmin==='function')renderAdmin();
-goto((cartDemo||doneDemo||menuDemo)?'customer':(h0?h0.slice(1):'clogin'));
-if(cartDemo||doneDemo){renderCartBar();renderProducts();openSheet();}
-if(doneDemo){st.confirmed={no:'1058',total:465,courier:'أحمد سمير',pay:'cash'};renderSheet();}
+goto(h0?h0.slice(1):'clogin');
 
 /* logout */
 async function logout(role){
