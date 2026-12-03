@@ -1,4 +1,8 @@
 const ZONES=[{n:'المنصورة',f:15},{n:'طلخا',f:20},{n:'ميت غمر',f:25},{n:'شربين',f:30}];
+/* سعر الشحن: بيتحدد من لوحة الإدارة (جدول zones). __ship = السعر الثابت، __all = طبّقه على كل المناطق */
+var SHIP_DEFAULT=15, SHIP_ALL=false, SHIP_ROW_ID=null, SHIP_ALL_ROW_ID=null;
+function shipFee(z){ if(SHIP_ALL)return SHIP_DEFAULT; return (z&&z.f>0)?z.f:SHIP_DEFAULT; }
+function shipLabel(z){ return SHIP_ALL?'التوصيل':('التوصيل ('+((z&&z.n)||'')+')'); }
 const PRODUCTS=[
  {id:1,n:'كباب مشوي (نص كيلو)',c:'مطعم البرنس',cat:'مشويات',p:180,e:'🍢'},
  {id:2,n:'كفتة مشوية (نص كيلو)',c:'مطعم البرنس',cat:'مشويات',p:160,e:'🍖'},
@@ -158,7 +162,7 @@ function renderSheet(){
   }
   const items=cartItems();
   if(!items.length){body.innerHTML='<div class="empty">السلة فاضية، ضيف أصناف الأول</div>';return;}
-  const f=st.form, fee=ZONES[st.zone].f, total=subTotal()+fee;
+  const f=st.form, zone0=ZONES[st.zone], fee=shipFee(zone0), total=subTotal()+fee;
   body.innerHTML=items.map(i=>`<div class="ci"><span class="th">${i.e}</span>
       <div class="nm">${i.n}<small>${money(i.p)} × ${i.q}</small></div>
       <div class="qty"><button data-minus="${i.id}">−</button><b>${i.q}</b><button data-plus="${i.id}">+</button></div></div>`).join('')
@@ -171,13 +175,13 @@ function renderSheet(){
         <label class="fld"><span>ملاحظات على الطلب (اختياري)</span><input id="fNote" type="text" placeholder="مثال: الجرس مش شغال، كلمني قبل الوصول" value="${esc(f.nt)}"></label>
         <div class="err" id="fErr" hidden></div>
       </div>
-      <div class="selwrap"><span>منطقة التوصيل</span><select id="zoneSel">${ZONES.map((z,i)=>`<option value="${i}" ${i===st.zone?'selected':''}>${z.n} · ${z.f} ج.م</option>`).join('')}</select></div>
+      <div class="selwrap"><span>منطقة التوصيل</span><select id="zoneSel">${ZONES.map((z,i)=>`<option value="${i}" ${i===st.zone?'selected':''}>${z.n} · ${shipFee(z)} ج.م</option>`).join('')}</select></div>
       <div class="payopts">
         <div class="payopt ${st.pay==='cash'?'on':''}" data-pay="cash"><span class="dot"></span><div>كاش عند الاستلام<small>المندوب بيحصّل المبلغ</small></div></div>
         <div class="payopt ${st.pay==='online'?'on':''}" data-pay="online"><span class="dot"></span><div>دفع أونلاين<small>فوري أو كارت</small></div></div>
       </div>
       <div class="tot"><span>المنتجات</span><span>${money(subTotal())}</span></div>
-      <div class="tot"><span id="feeLbl">التوصيل (${ZONES[st.zone].n})</span><span id="feeVal">${money(fee)}</span></div>
+      <div class="tot"><span id="feeLbl">${shipLabel(zone0)}</span><span id="feeVal">${money(fee)}</span></div>
       <div class="tot big"><span>الإجمالي</span><span id="totVal">${money(total)}</span></div>
       <button class="confirm" id="doConfirm">تأكيد الطلب · ${st.pay==='cash'?'كاش عند الاستلام':'دفع أونلاين'}</button>`;
   const bind=(sel,k)=>{const el=$(sel);el.oninput=()=>{st.form[k]=el.value;const e=$('#fErr');if(e)e.hidden=true;};};
@@ -192,8 +196,8 @@ function renderSheet(){
     const k=b.dataset.minus;st.cart[k]--;if(st.cart[k]<=0)delete st.cart[k];
     renderProducts();renderCartBar();renderSheet();});
   $('#zoneSel').onchange=e=>{
-    st.zone=+e.target.value;const nf=ZONES[st.zone].f;
-    $('#feeLbl').textContent='التوصيل ('+ZONES[st.zone].n+')';
+    st.zone=+e.target.value;const nf=shipFee(ZONES[st.zone]);
+    $('#feeLbl').textContent=shipLabel(ZONES[st.zone]);
     $('#feeVal').textContent=money(nf);
     $('#totVal').textContent=money(subTotal()+nf);
     toast('التوصيل لـ '+ZONES[st.zone].n+' · '+nf+' ج.م');
@@ -209,7 +213,7 @@ function renderSheet(){
       const tgt=nm.length<3?$('#fName'):(!/^01\d{9}$/.test(ph)?$('#fPhone'):$('#fAddr'));
       if(tgt)tgt.focus();return;
     }
-    const items2=cartItems(), z=ZONES[st.zone], tt=subTotal()+z.f;
+    const items2=cartItems(), z=ZONES[st.zone], tt=subTotal()+shipFee(z);
     const num=(typeof newOrderId==='function')?newOrderId():String(Date.now()).slice(-6);
     const restName=items2.length?items2[0].c:'طلب';
     const lp=(typeof ME!=='undefined'&&ME&&ME.role==='customer')?ME.phone:ph;

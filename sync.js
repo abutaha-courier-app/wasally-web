@@ -58,7 +58,15 @@ async function loadCatalog(){
   const [p,r,z]=await Promise.all([DB.from('products').select('*').order('id'),DB.from('restaurants').select('*').order('id'),DB.from('zones').select('*').order('id')]);
   if(!p.error)replaceArr(PRODUCTS,p.data.map(mapProduct));
   if(!r.error)replaceArr(RESTS,r.data.map(mapRest));
-  if(!z.error)replaceArr(ZONES,z.data.map(mapZone));
+  if(!z.error){
+    const rows=z.data||[];
+    const ship=rows.find(r=>r.name==='__ship'), all=rows.find(r=>r.name==='__all');
+    if(typeof SHIP_DEFAULT!=='undefined'){
+      if(ship){SHIP_DEFAULT=ship.fee|0;SHIP_ROW_ID=ship.id;}else{SHIP_ROW_ID=null;}
+      SHIP_ALL=!!all;SHIP_ALL_ROW_ID=all?all.id:null;
+    }
+    replaceArr(ZONES,rows.filter(r=>String(r.name||'').slice(0,2)!=='__').map(mapZone));
+  }
 }
 async function loadPrivate(){
   if(!DB||!ME)return;

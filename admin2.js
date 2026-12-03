@@ -85,7 +85,15 @@ function restForm(id){
 }
 function renderAZones(){
   const el=$('#atab-zones');
-  el.innerHTML=`<div class="card"><div class="card-h"><b>المناطق وسعر التوصيل</b>
+  el.innerHTML=`<div class="card"><div class="card-h"><b>سعر الشحن الثابت</b></div>
+    <div style="padding:12px 14px">
+      <label class="fld"><span>سعر التوصيل (ج.م)</span><input id="shipFee" class="ltr" type="number" min="0" step="1" value="${SHIP_DEFAULT}"></label>
+      <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);margin:2px 0 10px">
+        <input type="checkbox" id="shipAll" ${SHIP_ALL?'checked':''} style="width:auto"><span>طبّق السعر ده على كل المناطق</span></label>
+      <div class="hint" style="margin:0 0 10px">السعر اللي بتحدده هنا هو اللي العميل بيشوفه في شاشة تأكيد الطلب قبل ما يأكد.</div>
+      <button class="btn" id="saveShip">حفظ سعر الشحن</button>
+    </div></div>
+    <div class="card"><div class="card-h"><b>المناطق وسعر التوصيل</b>
     <button class="btn" id="addZone">+ منطقة</button></div>
     <div class="tablewrap"><table class="at"><thead><tr><th>المنطقة</th><th>سعر التوصيل</th><th>طلبات</th><th></th></tr></thead>
     <tbody>${ZONES.map((z,i)=>{const n=ORDERS.filter(o=>o.z===z.n&&o.st!=='cancel').length;
@@ -98,6 +106,15 @@ function renderAZones(){
       if(st.zone>=ZONES.length)st.zone=0;
       toast('اتحذفت '+z.n);renderAdmin();});});
   $('#addZone').onclick=()=>zoneForm(null);
+  $('#saveShip').onclick=async()=>{
+    const fee=Math.max(0,Math.round(+($('#shipFee').value||0)));
+    const all=$('#shipAll').checked;
+    if(SHIP_ROW_ID==null)await dbIns('zones',{name:'__ship',fee:fee});
+    else await dbUpd('zones',{id:SHIP_ROW_ID},{fee:fee});
+    if(all&&SHIP_ALL_ROW_ID==null)await dbIns('zones',{name:'__all',fee:0});
+    if(!all&&SHIP_ALL_ROW_ID!=null)await dbDel('zones',{id:SHIP_ALL_ROW_ID});
+    await syncLoad();renderAdmin();toast('سعر الشحن اتحدد: '+fee+' ج.م');
+  };
 }
 function zoneForm(i){
   const z=(i!=null)?ZONES[i]:null;
