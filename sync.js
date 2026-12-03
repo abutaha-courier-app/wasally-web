@@ -88,6 +88,7 @@ async function syncLoad(){
     await loadCatalog();
     if(ME)await loadPrivate(); else{replaceArr(ORDERS,[]);replaceArr(COURIERS,[]);replaceArr(CUSTOMERS,[]);LOCS=[];}
     SYNC_ON=true;renderAllViews();checkAlerts();
+    try{if(typeof checkNewOrders==='function')checkNewOrders();}catch(e){}
     const b=$('#syncChip'); if(b){b.textContent='● مباشر · متزامن';b.classList.add('live');}
   }catch(e){ console.warn('sync load failed',e); }
 }

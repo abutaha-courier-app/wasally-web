@@ -506,3 +506,62 @@ function clearPick(){
   const t=$('#locTxt'); if(t) t.textContent='دوس على الخريطة تحدّد مكانك';
   renderSheet();
 }
+
+/* ===== تنبيه الأوردر الجديد (ديسكتوب + موبايل) ===== */
+let KNOWN_IDS=null, UNREAD=0;
+function pushBanner(o){
+  let host=document.getElementById('pushHost');
+  if(!host){host=document.createElement('div');host.id='pushHost';document.body.appendChild(host);}
+  const el=document.createElement('div');
+  el.className='pushcard';
+  el.innerHTML='<div class="pc-ic">🔔</div><div class="pc-tx"><b>أوردر جديد · '+esc(String(o.id))+'</b>'
+    +'<span>'+esc(o.n||'')+' · '+money(o.amt)+' · '+(o.z?esc(o.z):'')+'</span></div>'
+    +'<button class="pc-x">✕</button>';
+  el.querySelector('.pc-x').onclick=function(){el.remove();};
+  host.appendChild(el);
+  setTimeout(function(){try{el.remove();}catch(e){}},9000);
+}
+let _notifAudio=null;
+function playNotifSound(){
+  try{
+    if(!_notifAudio){_notifAudio=new Audio('./sound/notify.mp3');_notifAudio.preload='auto';_notifAudio.volume=0.9;}
+    _notifAudio.currentTime=0;
+    const p=_notifAudio.play();
+    if(p&&p.catch)p.catch(function(){try{if(typeof beep==='function')beep();}catch(e){}});
+  }catch(e){try{if(typeof beep==='function')beep();}catch(e2){}}
+}
+function updateUnread(){
+  const tab=document.querySelector('[data-atab="orders"]');
+  if(tab){
+    let b=tab.querySelector('.unread');
+    if(UNREAD>0){ if(!b){b=document.createElement('i');b.className='unread';tab.appendChild(b);} b.textContent=UNREAD; }
+    else if(b) b.remove();
+  }
+  const chip=document.getElementById('cOpen');
+  if(chip&&UNREAD>0){ /* الكارت بيتحدّث لوحده */ }
+}
+function clearUnread(){UNREAD=0;updateUnread();}
+function checkNewOrders(){
+  if(typeof ME==='undefined'||!ME)return;
+  if(ME.role==='customer')return;
+  const list=(ME.role==='courier')?ORDERS.filter(o=>o.cr===ME.courier):ORDERS;
+  const ids=new Set(list.map(o=>String(o.id)));
+  if(KNOWN_IDS){
+    const fresh=list.filter(o=>!KNOWN_IDS.has(String(o.id)));
+    if(fresh.length){
+      fresh.sort(function(a,b){return (b.ts||0)-(a.ts||0);});
+      fresh.slice(0,3).forEach(function(o){
+        pushBanner(o);
+        playNotifSound();
+        try{if(document.hidden&&window.Notification&&Notification.permission==='granted')new Notification('أوردر جديد · '+String(o.id),{body:(o.n||'')+' · '+money(o.amt)});}catch(e){}
+      });
+      UNREAD+=fresh.length;updateUnread();
+    }
+  }
+  KNOWN_IDS=ids;
+}
+
+document.addEventListener('click',function(ev){
+  const t=ev.target&&ev.target.closest?ev.target.closest('[data-atab="orders"]'):null;
+  if(t){try{clearUnread();}catch(e){}}
+},true);
