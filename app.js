@@ -391,6 +391,26 @@ function renderCourier(){
     ob.className='chip '+(on?'live':'off');
     ob.dataset.bound='1';
     ob.onclick=()=>{if(typeof setOnline==='function')setOnline(!on);};
+    /* سبب واضح بالعربي بدل مفتاح ميّت */
+    (function(){
+      var why=document.getElementById('kOnlineWhy');
+      if(!why){why=document.createElement('div');why.id='kOnlineWhy';why.className='kwhy';ob.parentNode.insertBefore(why,ob.nextSibling);}
+      var set=function(txt,withBtn){
+        why.innerHTML='<span>'+txt+'</span>'+(withBtn?' <button class="mbtn" id="kWhySet">افتح إعدادات الموقع</button>':'');
+        why.hidden=!txt;
+        var b2=document.getElementById('kWhySet');
+        if(b2)b2.onclick=function(){try{WasallyBridge.openLocationSettings();}catch(e){toast('افتح إعدادات التطبيق وفعّل الموقع');}};
+      };
+      if(!navigator.geolocation){set('الجهاز مش بيدعم تحديد الموقع — لازم إذن الموقع عشان تستقبل أوردرات',false);return;}
+      if(navigator.permissions&&navigator.permissions.query){
+        navigator.permissions.query({name:'geolocation'}).then(function(p){
+          if(p.state==='denied')set('إذن الموقع مقفول في التطبيق — من غيره المفتاح مش هيشتغل',true);
+          else if(p.state==='prompt')set('لسه محتاجين إذن الموقع — دوس على المفتاح ووافق',false);
+          else set('',false);
+          try{p.onchange=function(){try{renderCourier();}catch(e){}};}catch(e){}
+        }).catch(function(){set('',false);});
+      }else set('',false);
+    })();
   }
   $('#cOrders').innerHTML=ORDERS.map(o=>`
     <div class="ocard is-${o.st}">

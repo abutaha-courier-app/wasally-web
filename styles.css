@@ -722,3 +722,5 @@ table.at,.at thead,.at tbody,.at tr,.at th,.at td{background:transparent;color:v
 .asgrow:hover{border-color:rgba(224,169,43,.5);background:rgba(224,169,43,.1)}
 .asgrow.on{border-color:rgba(224,169,43,.75);background:rgba(224,169,43,.16)}
 .asgrow small{color:var(--mut);font-size:11.5px}
+.kwhy{margin-top:8px;font-size:11.5px;color:#ffc45c;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kwhy .mbtn{font-size:11.5px;padding:6px 10px}
