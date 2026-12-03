@@ -470,3 +470,23 @@ table.at{width:100%;border-collapse:collapse;font-size:12.5px}
 .mp{font-size:14px;line-height:1.7;margin:6px 0 14px}.mact{display:flex;gap:10px}
 .lo{display:inline-flex!important;visibility:visible!important}
 .loc.lo{background:rgba(224,80,80,.14)!important;border:1px solid rgba(224,80,80,.55)!important;color:#ff9a9a!important;font-weight:700;padding:8px 12px!important;min-height:36px;white-space:nowrap}
+
+/* ===== checkout = native <dialog> popup (top layer) with plain fallback ===== */
+dialog.sheet{display:none;position:fixed;inset:0;margin:auto;padding:0;border:1px solid rgba(212,168,67,.45);border-radius:20px;
+  width:min(94vw,440px);max-width:94vw;height:fit-content;max-height:88vh;max-height:88dvh;overflow:hidden;color:inherit;
+  background:linear-gradient(180deg,#191308,#080604);box-shadow:0 20px 60px #000;animation:none!important;transform:none!important;z-index:1000}
+dialog.sheet[open]{display:flex;flex-direction:column}
+dialog.sheet::backdrop{background:rgba(6,4,2,.78)}
+dialog.sheet.fb{position:fixed!important;display:flex!important;flex-direction:column;top:50%!important;left:50%!important;inset:auto!important;margin:0!important;top:5vh!important;left:3vw!important;right:3vw;width:auto;max-width:none;max-height:90vh;z-index:99999}
+dialog.sheet:not([open]):not(.fb){display:none!important}
+dialog.sheet .sheet-bg{display:none!important}
+dialog.sheet .sheet-panel,#v-customer dialog.sheet .sheet-panel{position:static!important;display:flex;flex-direction:column;min-height:0;max-height:88vh!important;max-height:88dvh!important;overflow:hidden!important;background:transparent;border:0;border-radius:0!important;box-shadow:none!important;animation:none!important;transform:none!important;padding:0!important}
+dialog.sheet .sheet-head{padding:14px 14px 8px;margin:0;flex:none}
+dialog.sheet .sheet-head .x{width:auto!important;min-height:44px;padding:8px 16px;border-radius:12px;font-weight:700;font-size:14px}
+dialog.sheet .sheet-body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 14px calc(16px + env(safe-area-inset-bottom,0px));min-height:0;flex:1 1 auto}
+dialog.sheet .fld input,dialog.sheet input,dialog.sheet select{font-size:16px;min-height:46px}
+dialog.sheet button{min-height:46px}
+#v-customer .phone,.phone{will-change:auto!important;backface-visibility:visible!important;-webkit-backface-visibility:visible!important}
+.cartbar,#v-customer .cartbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+@media(max-width:560px){#v-customer .cartbar{position:sticky!important;inset-inline:auto!important;bottom:0!important;margin:0 8px 8px!important;border-radius:16px!important;z-index:5}
+#v-customer .pad{height:24px!important}}

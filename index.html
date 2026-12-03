@@ -13,7 +13,7 @@
 <link rel="icon" href="logo.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="styles.css?v=1796271213">
+<link rel="stylesheet" href="styles.css?v=1796273037">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
@@ -84,18 +84,19 @@
           <div class="sec-h"><b>منتجات ومطاعم</b><span id="prodCount"></span></div>
           <div class="grid" id="products"></div>
           <div class="pad"></div>
+          <noscript><div style="padding:16px;text-align:center;color:#f3cb5f">فعّل JavaScript عشان تكمّل الطلب</div></noscript>
           <div class="cartbar" id="cartbar">
             <div class="cb-r"><span class="bag">🛍</span><div><b id="cartCount">السلة فاضية</b><small id="cartSub">اختار حاجة تبدأ</small></div></div>
-            <div class="cb-l"><b id="cartTotal">0 ج.م</b><button class="btn" id="openCart">السلة</button></div>
+            <div class="cb-l"><b id="cartTotal">0 ج.م</b><button class="btn" id="openCart" type="button" onclick="try{if(window.openSheet)return openSheet();}catch(e){}var s=document.getElementById('sheet');s.className='sheet on fb';">إتمام الطلب ←</button></div>
           </div>
         </div>
-        <div class="sheet" id="sheet">
+        <dialog class="sheet" id="sheet">
           <div class="sheet-bg" id="sheetBg"></div>
           <div class="sheet-panel">
-            <div class="sheet-head"><b>طلبك</b><button class="x" id="closeCart">✕</button></div>
+            <div class="sheet-head"><b>طلبك</b><button class="x" id="closeCart" type="button" onclick="try{if(window.closeSheet)return closeSheet();}catch(e){}document.getElementById('sheet').className='sheet';">✕ إغلاق</button></div>
             <div class="sheet-body" id="sheetBody"></div>
           </div>
-        </div>
+        </dialog>
       </div>
       <aside class="side">
         <h2>جرّب الديمو بنفسك</h2>
@@ -193,10 +194,10 @@
 <div class="toast" id="toast"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=1796271213"></script>
-<script src="admin.js?v=1796271213"></script>
-<script src="admin2.js?v=1796271213"></script>
-<script src="admin3.js?v=1796271213"></script>
-<script src="sync.js?v=1796271213"></script>
+<script src="app.js?v=1796273037"></script>
+<script src="admin.js?v=1796273037"></script>
+<script src="admin2.js?v=1796273037"></script>
+<script src="admin3.js?v=1796273037"></script>
+<script src="sync.js?v=1796273037"></script>
 </body>
 </html>
