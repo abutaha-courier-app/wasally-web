@@ -116,6 +116,8 @@ function orderDrill(id){
 let OQ='',OST='',OREST='',ODATE='';
 function ordFiltered(){
   return ORDERS.filter(o=>{
+    /* الأوردر المتسلّم بيخرج من القائمة النشطة تلقائياً (الصف بيفضل في الداتابيز كأرشيف) */
+    if(!OST&&o.st==='done')return false;
     if(OST&&o.st!==OST)return false;
     if(OREST&&o.r!==OREST)return false;
     if(ODATE){
@@ -134,7 +136,7 @@ function renderAOrders(){
   const el=$('#atab-orders');
   const list=ordFiltered();
   const pg=pgSlice('orders',list);
-  el.innerHTML=`<div class="card"><div class="card-h"><b>إدارة الطلبات (${list.length} من ${ORDERS.length})</b>
+  el.innerHTML=`<div class="card"><div class="card-h"><b>الطلبات النشطة (${list.length})</b>
     <button class="btn" id="addOrder">+ طلب يدوي</button></div>
     <div class="ofilters">
       <input id="oQ" class="osearch" placeholder="ابحث برقم الأوردر أو اسم العميل أو التليفون" value="${esc(OQ)}">
