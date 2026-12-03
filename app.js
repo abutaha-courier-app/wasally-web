@@ -169,7 +169,7 @@ function renderSheet(){
         </div>
         <div class="err" id="fErr" hidden></div>
       </div>
-      <div class="selwrap"><span>منطقة التوصيل</span><select id="zoneSel">${ZONES.map((z,i)=>`<option value="${i}" ${i===st.zone?'selected':''}>${z.n} · ${shipFee(z)} ج.م</option>`).join('')}</select></div>
+      <div class="selwrap"><span>منطقة التوصيل</span><select id="zoneSel">${ZONES.map((z,i)=>`<option value="${i}" ${i===st.zone?'selected':''}>${z.n} · ${feeLbl(z)}</option>`).join('')}</select></div>
       <div class="payopts">
         <div class="payopt ${st.pay==='cash'?'on':''}" data-pay="cash"><span class="dot"></span><div>كاش عند الاستلام<small>المندوب بيحصّل المبلغ</small></div></div>
         <div class="payopt ${st.pay==='online'?'on':''}" data-pay="online"><span class="dot"></span><div>دفع أونلاين<small>فوري أو كارت</small></div></div>
@@ -490,7 +490,7 @@ $('#doLogin').onclick=()=>{
 };
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>goto(t.dataset.view));
 $('#q').oninput=e=>{st.q=e.target.value.trim();renderProducts();};
-$('#locBtn').onclick=()=>{if(!ZONES.length){toast('مفيش مناطق متاحة دلوقتي — الإدارة تضيفها');return;}st.zone=(st.zone+1)%ZONES.length;$('#locName').textContent=ZONES[st.zone].n;toast('منطقتك: '+ZONES[st.zone].n+' · التوصيل '+ZONES[st.zone].f+' ج.م');};
+$('#locBtn').onclick=()=>{if(!ZONES.length){toast('مفيش مناطق متاحة دلوقتي — الإدارة تضيفها');return;}st.zone=(st.zone+1)%ZONES.length;$('#locName').textContent=ZONES[st.zone].n;toast('منطقتك: '+ZONES[st.zone].n+' · التوصيل '+feeLbl(ZONES[st.zone]));};
 $('#openCart').onclick=openSheet;
 {const ob=document.getElementById('openBar');if(ob)ob.onclick=openSheet;}
 $('#closeCart').onclick=closeSheet;
