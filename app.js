@@ -81,8 +81,15 @@ function renderProducts(){
   }).join('')||'<div class="empty">مفيش نتايج للبحث ده</div>';
   if(list.length>PAGE_N){
     const rest=list.length-PAGE_N;
-    $('#products').insertAdjacentHTML('beforeend',`<div class="morewrap"><button class="morebtn" id="moreProds">شوف ${Math.min(24,rest)} كمان · فاضل ${rest}</button></div>`);
-    const mb=$('#moreProds');if(mb)mb.onclick=()=>{PAGE_N+=24;renderProducts();};
+    /* ترقيم صفحات بالأرقام — مفيش «شوف كمان» */
+    const pages=Math.ceil(list.length/24), cur=Math.max(1,Math.round(PAGE_N/24));
+    let nums='';
+    for(let i=1;i<=pages;i++){
+      if(i===1||i===pages||Math.abs(i-cur)<=1) nums+=`<button class="pgn ${i===cur?'on':''}" data-pp="${i}">${i}</button>`;
+      else if(!nums.endsWith('pgdots')) nums+='<span class="pgdots">…</span>';
+    }
+    $('#products').insertAdjacentHTML('beforeend',`<div class="pager"><button class="pgbtn" data-pp="${cur-1}" ${cur===1?'disabled':''}>السابق</button><div class="pgnums">${nums}</div><button class="pgbtn" data-pp="${cur+1}" ${cur===pages?'disabled':''}>التالي</button></div>`);
+    document.querySelectorAll('#products [data-pp]').forEach(b=>b.onclick=()=>{const n=+b.dataset.pp;if(n<1||n>pages)return;PAGE_N=n*24;renderProducts();window.scrollTo({top:0,behavior:'smooth'});});
   }
   $('#products').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addToCart(+b.dataset.add));
   if(!window.__feedMarked){window.__feedMarked=1;try{performance.mark('feed-ready');}catch(e){}}
