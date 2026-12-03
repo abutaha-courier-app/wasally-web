@@ -284,8 +284,9 @@ function renderSheet(){
     const items2=cartItems(), z=ZONES[st.zone], tt=subTotal()+shipFee(z);
     let num=(typeof newOrderId==='function')?newOrderId():String(Date.now()).slice(-6);
     const restName=items2.length?items2[0].c:'طلب';
-    const lp=(typeof ME!=='undefined'&&ME&&ME.role==='customer')?ME.phone:ph;
-    const ord={id:num,n:nmFinal,ph:lp,r:restName,a:z.n+' · '+ad+(lm?' · علامة مميزة: '+lm:''),z:z.n,amt:tt,fee:shipFee(z),pay:(st.pay==='cash'?'كاش':'أونلاين'),st:'new',cr:'',nt:((st.form.nt||'').trim()+(lp!==ph?' · رقم للتواصل: '+ph:'')).trim(),settled:false,ts:Date.now(),lat:(st.form.lat!=null?+st.form.lat:null),lng:(st.form.lng!=null?+st.form.lng:null),lblr:(st.form.lbl||'')};
+    /* رقم التواصل على الأوردر حر: اللي العميل كتبه، ولو فاضي نستخدم رقم حسابه. مفيش أي شرط عليه. */
+    const lp=(ph&&ph.length>=6)?ph:((typeof ME!=='undefined'&&ME&&ME.role==='customer')?ME.phone:'');
+    const ord={id:num,n:nmFinal,ph:lp,r:restName,a:z.n+' · '+ad+(lm?' · علامة مميزة: '+lm:''),z:z.n,amt:tt,fee:shipFee(z),pay:(st.pay==='cash'?'كاش':'أونلاين'),st:'new',cr:'',nt:((st.form.nt||'').trim()+(ph&&lp!==ph?' · رقم للتواصل: '+ph:'')).trim(),settled:false,ts:Date.now(),lat:(st.form.lat!=null?+st.form.lat:null),lng:(st.form.lng!=null?+st.form.lng:null),lblr:(st.form.lbl||'')};
     const btn=$('#doConfirm');
     if(btn&&btn.dataset.busy)return;
     if(btn){btn.dataset.busy='1';btn.textContent='جاري إرسال الطلب…';}
@@ -305,7 +306,7 @@ function renderSheet(){
       if(btn){delete btn.dataset.busy;btn.textContent='تأكيد الطلب';}
       const raw=String((insErr&&(insErr.message||insErr.error_description||insErr.name))||'');
       let why='تعذّر إرسال الطلب. اتأكد من الاتصال وحاول تاني، سلتك زي ما هي.';
-      if(/row-level security|policy/i.test(raw))why='الطلب اترفض: رقم الموبايل المسجّل في حسابك مش مطابق لرقم الأوردر. اعمل خروج وادخل تاني برقم موبايلك، ولو المشكلة فضلت كلّم الإدارة.';
+      if(/row-level security|policy/i.test(raw))why='الطلب اترفض: لازم تكون داخل بحساب قبل ما تأكد الطلب. اعمل دخول وكرر، سلتك زي ما هي.';
       else if(/duplicate key/i.test(raw))why='حصل تكرار في رقم الأوردر. اضغط «تأكيد الطلب» تاني.';
       else if(/jwt|token|expired|not authenticated/i.test(raw))why='جلستك انتهت. اعمل دخول تاني وكرر الطلب، وسلتك زي ما هي.';
       else if(/fetch|network|failed|timeout|offline/i.test(raw))why='النت قطع. اتأكد من الإنترنت وحاول تاني، سلتك زي ما هي.';
