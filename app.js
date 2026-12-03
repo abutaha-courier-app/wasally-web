@@ -1,0 +1,313 @@
+const ZONES=[{n:'المنصورة',f:15},{n:'طلخا',f:20},{n:'ميت غمر',f:25},{n:'شربين',f:30}];
+const PRODUCTS=[
+ {id:1,n:'كباب مشوي (نص كيلو)',c:'مطعم البرنس',cat:'مشويات',p:180,e:'🍢'},
+ {id:2,n:'كفتة مشوية (نص كيلو)',c:'مطعم البرنس',cat:'مشويات',p:160,e:'🍖'},
+ {id:3,n:'فراخ مشوية (نص)',c:'مطعم البرنس',cat:'مشويات',p:140,e:'🍗'},
+ {id:4,n:'رقاق باللحمة',c:'مطعم البرنس',cat:'مشويات',p:120,e:'🥟'},
+ {id:5,n:'طرب مشوي',c:'مطعم البرنس',cat:'مشويات',p:150,e:'🥩'},
+ {id:6,n:'سجق شرقي',c:'مطعم البرنس',cat:'مشويات',p:110,e:'🌭'},
+ {id:7,n:'عيش بلدي (5 أرغفة)',c:'مطعم البرنس',cat:'مشويات',p:10,e:'🫓'},
+ {id:8,n:'كشري وسط',c:'كشري التحرير',cat:'كشري',p:45,e:'🍛'},
+ {id:9,n:'كشري كبير',c:'كشري التحرير',cat:'كشري',p:65,e:'🍛'},
+ {id:10,n:'مكرونة بالصلصة',c:'كشري التحرير',cat:'كشري',p:35,e:'🍝'},
+ {id:11,n:'حمص بالشطة',c:'كشري التحرير',cat:'كشري',p:25,e:'🥣'},
+ {id:12,n:'سلطة خضرا',c:'كشري التحرير',cat:'كشري',p:15,e:'🥗'},
+ {id:13,n:'رز بلبن',c:'كشري التحرير',cat:'كشري',p:20,e:'🍮'},
+ {id:14,n:'بيتزا مارجريتا وسط',c:'بيتزا روميو',cat:'بيتزا',p:120,e:'🍕'},
+ {id:15,n:'بيتزا سجق وسط',c:'بيتزا روميو',cat:'بيتزا',p:145,e:'🍕'},
+ {id:16,n:'بيتزا فراخ رانش',c:'بيتزا روميو',cat:'بيتزا',p:155,e:'🍕'},
+ {id:17,n:'باستا ألفريدو',c:'بيتزا روميو',cat:'بيتزا',p:135,e:'🍝'},
+ {id:18,n:'موزاريلا ستيكس',c:'بيتزا روميو',cat:'بيتزا',p:75,e:'🧀'},
+ {id:19,n:'كول سلو',c:'بيتزا روميو',cat:'بيتزا',p:25,e:'🥗'},
+ {id:20,n:'قهوة تركي',c:'كافيه لافيرنا',cat:'كافيه',p:35,e:'☕'},
+ {id:21,n:'لاتيه',c:'كافيه لافيرنا',cat:'كافيه',p:45,e:'🥛'},
+ {id:22,n:'كابتشينو',c:'كافيه لافيرنا',cat:'كافيه',p:40,e:'☕'},
+ {id:23,n:'عصير مانجو',c:'كافيه لافيرنا',cat:'كافيه',p:50,e:'🥤'},
+ {id:24,n:'تشيز كيك',c:'كافيه لافيرنا',cat:'كافيه',p:65,e:'🍰'},
+ {id:25,n:'كرواسون بالشوكولاتة',c:'كافيه لافيرنا',cat:'كافيه',p:30,e:'🥐'},
+ {id:26,n:'طماطم (كيلو)',c:'بقالة الأسرة',cat:'بقالة',p:18,e:'🍅'},
+ {id:27,n:'موز (كيلو)',c:'بقالة الأسرة',cat:'بقالة',p:25,e:'🍌'},
+ {id:28,n:'مياه 6 × 1.5 لتر',c:'بقالة الأسرة',cat:'بقالة',p:30,e:'💧'},
+ {id:29,n:'لبن رايب (كيلو)',c:'بقالة الأسرة',cat:'بقالة',p:22,e:'🥛'},
+ {id:30,n:'بيض (طبق 30)',c:'بقالة الأسرة',cat:'بقالة',p:95,e:'🥚'},
+ {id:31,n:'أرز مصري (كيلو)',c:'بقالة الأسرة',cat:'بقالة',p:32,e:'🍚'},
+ {id:32,n:'زيت عافية 1 لتر',c:'بقالة الأسرة',cat:'بقالة',p:85,e:'🫒'},
+ {id:33,n:'شاي العروسة',c:'بقالة الأسرة',cat:'بقالة',p:45,e:'🫖'},
+ {id:34,n:'سكر (كيلو)',c:'بقالة الأسرة',cat:'بقالة',p:30,e:'🧂'},
+ {id:35,n:'جبنة بيضا (نص كيلو)',c:'بقالة الأسرة',cat:'بقالة',p:55,e:'🧀'},
+ {id:36,n:'بطاطس (كيلو)',c:'بقالة الأسرة',cat:'بقالة',p:15,e:'🥔'},
+ {id:37,n:'بانادول 24 قرص',c:'صيدلية النور',cat:'صيدلية',p:45,e:'💊'},
+ {id:38,n:'فيتامين سي',c:'صيدلية النور',cat:'صيدلية',p:60,e:'🧴'},
+ {id:39,n:'كمامات (50)',c:'صيدلية النور',cat:'صيدلية',p:40,e:'😷'},
+ {id:40,n:'مطهر يدين',c:'صيدلية النور',cat:'صيدلية',p:35,e:'🧴'}
+];
+const COMM=15;
+const CUSTOMERS=[
+ {id:1,n:'محمد السيد',ph:'01012340001'},{id:2,n:'سارة أحمد',ph:'01012340002'},
+ {id:3,n:'كريم فؤاد',ph:'01012340003'},{id:4,n:'هبة مصطفى',ph:'01012340004'},
+ {id:5,n:'أنس عبد الرحمن',ph:'01012340005'},{id:6,n:'مي حسن',ph:'01012340006'}
+];
+let ORDERS=[
+ {id:'1048',n:'محمد السيد',r:'مطعم البرنس',a:'شارع الجيش، المنصورة · عمارة 12، الدور 3',amt:210,fee:15,pay:'كاش',st:'new',cr:'أحمد سمير',nt:'',settled:false,ts:Date.now()-10*60000},
+ {id:'1047',n:'سارة أحمد',r:'كشري التحرير',a:'تقسيم الشهداء، المنصورة · بلوك 5',amt:85,fee:15,pay:'أونلاين',st:'new',cr:'',nt:'',settled:false,ts:Date.now()-40*60000},
+ {id:'1046',n:'كريم فؤاد',r:'بيتزا روميو',a:'المشاية السفلية، المنصورة · برج النيل',amt:130,fee:15,pay:'كاش',st:'new',cr:'محمود عبد الله',nt:'',settled:false,ts:Date.now()-60*60000},
+ {id:'1045',n:'هبة مصطفى',r:'كافيه لافيرنا',a:'طلخا، شارع بورسعيد · فوق الصيدلية',amt:95,fee:20,pay:'أونلاين',st:'done',cr:'أحمد سمير',nt:'',settled:false,ts:Date.now()-2*3600000},
+ {id:'1044',n:'أنس عبد الرحمن',r:'مطعم البرنس',a:'شارع الجمهورية، المنصورة · الدور 2',amt:145,fee:15,pay:'كاش',st:'done',cr:'سيد إبراهيم',nt:'',settled:true,ts:Date.now()-3*3600000},
+ {id:'1043',n:'مي حسن',r:'بقالة الأسرة',a:'ميت غمر، شارع 23 يوليو',amt:60,fee:25,pay:'أونلاين',st:'late',cr:'محمود عبد الله',nt:'',settled:false,ts:Date.now()-5*3600000}
+];
+const RESTS=[
+ {n:'مطعم البرنس',e:'🍗',r:'4.8',t:'مشويات'},
+ {n:'كشري التحرير',e:'🍛',r:'4.6',t:'كشري'},
+ {n:'بيتزا روميو',e:'🍕',r:'4.7',t:'بيتزا'},
+ {n:'كافيه لافيرنا',e:'☕',r:'4.5',t:'كافيه'},
+ {n:'بقالة الأسرة',e:'🛒',r:'4.9',t:'بقالة'},
+ {n:'صيدلية النور',e:'💊',r:'4.8',t:'صيدلية'}
+];
+const AROWS=[
+ {id:'1051',c:'منى عبد الله',z:'المنصورة',d:'أحمد سمير',amt:145,st:'جاري التوصيل',k:'new'},
+ {id:'1050',c:'طارق حسن',z:'طلخا',d:'محمود ع.',amt:320,st:'مع المندوب',k:'new'},
+ {id:'1049',c:'نورا سالم',z:'المنصورة',d:'أحمد سمير',amt:95,st:'تم التسليم',k:'done'},
+ {id:'1048',c:'عمرو زكي',z:'ميت غمر',d:'سيد إ.',amt:180,st:'تم التسليم',k:'done'},
+ {id:'1047',c:'دينا فتحي',z:'شربين',d:'محمود ع.',amt:60,st:'مؤجل لبكرة',k:'late'},
+ {id:'1046',c:'حسام الدين',z:'المنصورة',d:'لم يُوزّع',amt:75,st:'جديد',k:'new'}
+];
+const CHART=[{h:'10ص',v:14},{h:'11ص',v:22},{h:'12م',v:31},{h:'1م',v:27},{h:'2م',v:18},{h:'3م',v:24},{h:'4م',v:35},{h:'5م',v:28}];
+const COURIERS=[{n:'أحمد سمير',s:'متصل · 3 أوردرات',on:1},{n:'محمود عبد الله',s:'متصل · 2 أوردر',on:1},{n:'سيد إبراهيم',s:'متصل · 4 أوردرات',on:1},{n:'خالد منصور',s:'استراحة',on:0},{n:'يوسف عادل',s:'متصل · 1 أوردر',on:1}];
+const STLBL={new:'جديد',done:'تم التسليم',late:'مؤجل',rej:'مرفوض'};
+const st={zone:0,cart:{},cat:'الكل',q:'',confirmed:null,pay:'cash',rest:null,form:{n:'',ph:'',ad:'',nt:''}};
+function renderRestaurants(){
+  $('#restCount').textContent=RESTS.length+' شركاء';
+  $('#rests').innerHTML=RESTS.map(r=>`<div class="rest ${st.rest===r.n?'sel':''}" data-rest="${r.n}"><div class="rthumb">${r.e}</div>
+    <b>${r.n}</b><small><span class="rate">★ ${r.r}</span> · ${r.t}</small></div>`).join('');
+  $('#rests').querySelectorAll('[data-rest]').forEach(el=>el.onclick=()=>{
+    st.rest=(st.rest===el.dataset.rest)?null:el.dataset.rest;
+    st.cat='الكل';renderCats();renderRestaurants();renderProducts();renderMenuHead();
+    toast(st.rest?('منيو '+st.rest):'كل الشركاء');
+  });
+}
+function renderMenuHead(){
+  const mh=$('#menuhead');
+  const sel=!!st.rest;
+  $('#restHead').hidden=sel;$('#rests').hidden=sel;
+  if(!sel){mh.hidden=true;mh.innerHTML='';return;}
+  mh.hidden=false;
+  mh.innerHTML=`<span>منيو <b>${st.rest}</b></span><button id="clearRest">كل الشركاء ✕</button>`;
+  $('#clearRest').onclick=()=>{st.rest=null;renderCats();renderRestaurants();renderProducts();renderMenuHead();};
+}
+const $=s=>document.querySelector(s);
+const money=n=>n.toLocaleString('en-US')+' ج.م';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cartItems=()=>Object.keys(st.cart).map(k=>PRODUCTS.find(p=>p.id==k)).filter(Boolean).map(p=>({...p,q:st.cart[p.id]}));
+const subTotal=()=>cartItems().reduce((a,i)=>a+i.p*i.q,0);
+const itemsCount=()=>cartItems().reduce((a,i)=>a+i.q,0);
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1800);}
+
+function renderCats(){
+  const cats=['الكل',...new Set(PRODUCTS.map(p=>p.cat))];
+  $('#cats').innerHTML=cats.map(c=>`<button class="cat ${c===st.cat?'on':''}" data-cat="${c}">${c}</button>`).join('');
+  $('#cats').querySelectorAll('.cat').forEach(b=>b.onclick=()=>{st.cat=b.dataset.cat;renderCats();renderProducts();});
+}
+function renderProducts(){
+  const list=PRODUCTS.filter(p=>(!st.rest||p.c===st.rest)&&(st.cat==='الكل'||p.cat===st.cat)&&(!st.q||p.n.includes(st.q)));
+  $('#prodCount').textContent=list.length+' صنف';
+  $('#products').innerHTML=list.map(p=>{
+    const q=st.cart[p.id]||0;
+    return `<div class="pcard">${q?`<span class="qbadge">${q}</span>`:''}
+      <div class="thumb">${p.e}</div>
+      <div class="pname">${p.n}</div><div class="pcat">${p.c}</div>
+      <div class="prow"><span class="price">${money(p.p)}</span><button class="add" data-add="${p.id}">+</button></div></div>`;
+  }).join('')||'<div class="empty">مفيش نتايج للبحث ده</div>';
+  $('#products').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addToCart(+b.dataset.add));
+}
+function addToCart(id){
+  st.cart[id]=(st.cart[id]||0)+1;
+  const p=PRODUCTS.find(x=>x.id===id);
+  toast('اتضاف: '+p.n);
+  renderProducts();renderCartBar();if($('#sheet').classList.contains('on'))renderSheet();
+}
+function renderCartBar(){
+  const c=itemsCount();
+  $('#cartCount').textContent=c?`${c} أصناف في السلة`:'السلة فاضية';
+  $('#cartSub').textContent=c?'كمّل طلبك':'اختار حاجة تبدأ';
+  $('#cartTotal').textContent=money(subTotal());
+}
+function renderSheet(){
+  const body=$('#sheetBody');
+  if(st.confirmed){
+    const c=st.confirmed;
+    body.innerHTML=`<div class="done"><div class="ok">✓</div><h3>تم استلام طلبك</h3>
+      <p>رقم الطلب ${c.no} · ${money(c.total)} · ${c.pay==='cash'?'كاش عند الاستلام':'مدفوع أونلاين'}</p>
+      <div class="osum">
+        <div><span>الاسم</span><b>${esc(c.n)}</b></div>
+        <div><span>الموبايل</span><b>${esc(c.ph)}</b></div>
+        <div><span>العنوان</span><b>${esc(c.ad)}</b></div>
+      </div>
+      <div class="sync">✓ الطلب وصل للوحة التحكم وتطبيق المندوب</div></div>
+      <div class="track">
+        <div class="tstep on"><span class="tdot"></span><div><b>تم استلام الطلب</b><small>دلوقتي · ${c.no}</small></div></div>
+        <div class="tstep"><span class="tdot"></span><div><b>جاري التجهيز</b><small>المتجر بيجهّز طلبك</small></div></div>
+        <div class="tstep"><span class="tdot"></span><div><b>مع المندوب</b><small>${c.courier} · في الطريق ليك</small></div></div>
+        <div class="tstep"><span class="tdot"></span><div><b>اتسلّم</b><small>${c.pay==='cash'?'الدفع كاش عند الاستلام':'مدفوع أونلاين'}</small></div></div>
+      </div>
+      <button class="confirm" id="newOrder">طلب جديد</button>`;
+    $('#newOrder').onclick=()=>{st.cart={};st.confirmed=null;closeSheet();renderProducts();renderCartBar();};
+    return;
+  }
+  const items=cartItems();
+  if(!items.length){body.innerHTML='<div class="empty">السلة فاضية، ضيف أصناف الأول</div>';return;}
+  const f=st.form, fee=ZONES[st.zone].f, total=subTotal()+fee;
+  body.innerHTML=items.map(i=>`<div class="ci"><span class="th">${i.e}</span>
+      <div class="nm">${i.n}<small>${money(i.p)} × ${i.q}</small></div>
+      <div class="qty"><button data-minus="${i.id}">−</button><b>${i.q}</b><button data-plus="${i.id}">+</button></div></div>`).join('')
+    +`<div class="frm">
+        <div class="frm-h">بيانات التوصيل</div>
+        <label class="fld"><span>الاسم</span><input id="fName" type="text" autocomplete="name" placeholder="اسمك بالكامل" value="${esc(f.n)}"></label>
+        <label class="fld"><span>رقم الموبايل</span><input id="fPhone" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel" placeholder="01xxxxxxxxx" value="${esc(f.ph)}"></label>
+        <label class="fld"><span>العنوان</span><input id="fAddr" type="text" autocomplete="street-address" placeholder="الشارع، رقم العمارة، الدور" value="${esc(f.ad)}"></label>
+        <label class="fld"><span>ملاحظات (اختياري)</span><input id="fNote" type="text" placeholder="مثال: الجرس مش شغال، كلمني قبل الوصول" value="${esc(f.nt)}"></label>
+        <div class="err" id="fErr" hidden></div>
+      </div>
+      <div class="selwrap"><span>منطقة التوصيل</span><select id="zoneSel">${ZONES.map((z,i)=>`<option value="${i}" ${i===st.zone?'selected':''}>${z.n} · ${z.f} ج.م</option>`).join('')}</select></div>
+      <div class="payopts">
+        <div class="payopt ${st.pay==='cash'?'on':''}" data-pay="cash"><span class="dot"></span><div>كاش عند الاستلام<small>المندوب بيحصّل المبلغ</small></div></div>
+        <div class="payopt ${st.pay==='online'?'on':''}" data-pay="online"><span class="dot"></span><div>دفع أونلاين<small>فوري أو كارت</small></div></div>
+      </div>
+      <div class="tot"><span>المنتجات</span><span>${money(subTotal())}</span></div>
+      <div class="tot"><span id="feeLbl">التوصيل (${ZONES[st.zone].n})</span><span id="feeVal">${money(fee)}</span></div>
+      <div class="tot big"><span>الإجمالي</span><span id="totVal">${money(total)}</span></div>
+      <button class="confirm" id="doConfirm">تأكيد الطلب · ${st.pay==='cash'?'كاش عند الاستلام':'دفع أونلاين'}</button>`;
+  const bind=(sel,k)=>{const el=$(sel);el.oninput=()=>{st.form[k]=el.value;const e=$('#fErr');if(e)e.hidden=true;};};
+  bind('#fName','n');bind('#fPhone','ph');bind('#fAddr','ad');bind('#fNote','nt');
+  body.querySelectorAll('[data-pay]').forEach(el=>el.onclick=()=>{
+    st.pay=el.dataset.pay;
+    body.querySelectorAll('[data-pay]').forEach(x=>x.classList.toggle('on',x.dataset.pay===st.pay));
+    $('#doConfirm').textContent='تأكيد الطلب · '+(st.pay==='cash'?'كاش عند الاستلام':'دفع أونلاين');
+  });
+  body.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>{st.cart[b.dataset.plus]++;renderProducts();renderCartBar();renderSheet();});
+  body.querySelectorAll('[data-minus]').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.minus;st.cart[k]--;if(st.cart[k]<=0)delete st.cart[k];
+    renderProducts();renderCartBar();renderSheet();});
+  $('#zoneSel').onchange=e=>{
+    st.zone=+e.target.value;const nf=ZONES[st.zone].f;
+    $('#feeLbl').textContent='التوصيل ('+ZONES[st.zone].n+')';
+    $('#feeVal').textContent=money(nf);
+    $('#totVal').textContent=money(subTotal()+nf);
+    toast('التوصيل لـ '+ZONES[st.zone].n+' · '+nf+' ج.م');
+  };
+  $('#doConfirm').onclick=()=>{
+    const nm=(st.form.n||'').trim(), ph=(st.form.ph||'').replace(/\D/g,''), ad=(st.form.ad||'').trim();
+    let msg='';
+    if(nm.length<3)msg='اكتب اسمك بالكامل';
+    else if(!/^01\d{9}$/.test(ph))msg='رقم الموبايل لازم 11 رقم ويبدأ بـ 01';
+    else if(ad.length<8)msg='اكتب العنوان بالتفصيل: الشارع ورقم العمارة والدور';
+    if(msg){
+      const e=$('#fErr');e.textContent=msg;e.hidden=false;
+      const tgt=nm.length<3?$('#fName'):(!/^01\d{9}$/.test(ph)?$('#fPhone'):$('#fAddr'));
+      if(tgt)tgt.focus();return;
+    }
+    const items2=cartItems(), z=ZONES[st.zone], tt=subTotal()+z.f;
+    const num=(typeof newOrderId==='function')?newOrderId():String(Date.now()).slice(-6);
+    const restName=items2.length?items2[0].c:'طلب';
+    const ord={id:num,n:nm,ph:ph,r:restName,a:z.n+' · '+ad,z:z.n,amt:tt,fee:z.f,pay:(st.pay==='cash'?'كاش':'أونلاين'),st:'new',cr:'',nt:(st.form.nt||'').trim(),settled:false,ts:Date.now()};
+    ORDERS.unshift(ord);
+    AROWS.unshift({id:num,c:nm,ph:ph,z:z.n,d:'لم يُوزّع',amt:tt,st:'جديد',k:'new'});
+    let cu=CUSTOMERS.find(x=>x.ph===ph);
+    if(!cu){cu={id:Date.now(),n:nm,ph:ph};CUSTOMERS.push(cu);if(typeof dbIns==='function')dbIns('customers',{name:nm,phone:ph});}
+    else if(cu.n!==nm){cu.n=nm;if(typeof dbUpd==='function')dbUpd('customers',{phone:ph},{name:nm});}
+    if(typeof dbIns==='function')dbIns('orders',orderRow(ord));
+    st.confirmed={no:num,total:tt,courier:'أحمد سمير',pay:st.pay,n:nm,ph:ph,ad:z.n+' · '+ad};
+    renderSheet();renderCourier();if(typeof renderAdmin==='function')renderAdmin();toast('تم تأكيد الطلب ✓');
+  };
+}
+function openSheet(){$('#sheet').classList.add('on');renderSheet();if(innerWidth<=560)document.body.classList.add('lock');}
+function closeSheet(){$('#sheet').classList.remove('on');document.body.classList.remove('lock');}
+
+function renderCourier(){
+  const done=ORDERS.filter(o=>o.st==='done');
+  const coll=done.reduce((a,o)=>a+o.amt,0);
+  $('#cKpis').innerHTML=[
+    ['أوردرات النهاردة',ORDERS.length,''],
+    ['اتسلّم',done.length,'t'],
+    ['التحصيل',money(coll),'t'],
+    ['عمولتي',money(done.length*15),'c']
+  ].map(([l,v,c])=>`<div class="kpi ${c}"><small>${l}</small><b>${v}</b></div>`).join('');
+  $('#cOpen').textContent=ORDERS.filter(o=>o.st==='new').length+' مستنيين التسليم · '+ORDERS.filter(o=>o.st!=='new').length+' متحلّين';
+  $('#cOrders').innerHTML=ORDERS.map(o=>`
+    <div class="ocard is-${o.st}">
+      <div class="oh"><span class="oid">أوردر رقم ${o.id}</span><span class="st ${o.st}">${STLBL[o.st]}</span></div>
+      <div class="oname">${o.n}</div>
+      <div class="ostops"><span>🏪 استلام من: ${o.r}</span><span>🏠 تسليم: ${o.a}</span>${o.ph?`<span>📞 ${o.ph}</span>`:''}<span>💵 ${o.pay} · ${money(o.amt)}</span></div>
+      <div class="ofoot"><span class="amt">${money(o.amt)}</span>
+        <div class="acts"><button class="ok" data-st="done" data-id="${o.id}">تم التسليم</button>
+        <button class="wa" data-st="late" data-id="${o.id}">تأجيل</button>
+        <button class="no" data-st="rej" data-id="${o.id}">رفض</button></div></div></div>`).join('');
+  $('#cOrders').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{
+    const o=ORDERS.find(x=>x.id===b.dataset.id);o.st=b.dataset.st;
+    if(typeof dbUpd==='function')dbUpd('orders',{id:String(o.id)},{status:o.st});
+    toast('أوردر #'+o.id+' · '+STLBL[o.st]);renderCourier();if(typeof renderAdmin==='function')renderAdmin();});
+}
+/* renderAdmin lives in admin.js */
+const auth={customer:false,courier:false,admin:false};
+function show(v){
+  const dash=v==='admin-dash';
+  const view=dash?'admin':v;
+  const key=(v==='clogin'?'customer':(v==='klogin'?'courier':view));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.view===key));
+  document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+view));
+  if(view==='admin'){$('#adminLogin').hidden=dash;$('#adminPanel').hidden=!dash;if(dash&&typeof renderAdmin==='function')renderAdmin();}
+  if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
+}
+function goto(v){
+  if(v==='customer'&&!auth.customer)v='clogin';
+  if(v==='courier'&&!auth.courier)v='klogin';
+  if(v==='admin-dash'&&!auth.admin)v='admin';
+  show(v);
+}
+const okPhone=s=>/^01\d{9}$/.test(s);
+$('#cLogin').onclick=()=>{
+  const ph=$('#cPhone').value.replace(/\s/g,''), cd=$('#cCode').value.trim();
+  if(!okPhone(ph)){toast('اكتب رقم موبايل مصري صحيح · 11 رقم');return;}
+  if(!/^\d{4}$/.test(cd)){toast('اكتب كود التحقق · 4 أرقام');return;}
+  auth.customer=true;show('customer');toast('أهلاً بيك في وصلي');
+};
+$('#kLogin').onclick=()=>{
+  const ph=$('#kPhone').value.replace(/\s/g,'');
+  if(!okPhone(ph)){toast('اكتب رقم موبايل المندوب · 11 رقم');return;}
+  auth.courier=true;show('courier');toast('أهلاً بيك يا مندوب');
+};
+$('#doLogin').onclick=()=>{
+  const em=$('#aEmail').value.trim(), pw=$('#aPass').value;
+  if(!okPhone(em)&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('اكتب البريد الإلكتروني أو رقم الموبايل');return;}
+  if(pw.length<6){toast('كلمة السر 6 حروف على الأقل');return;}
+  auth.admin=true;show('admin-dash');toast('أهلاً بيك في لوحة تحكم وصلي');
+};
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>goto(t.dataset.view));
+$('#q').oninput=e=>{st.q=e.target.value.trim();renderProducts();};
+$('#locBtn').onclick=()=>{st.zone=(st.zone+1)%ZONES.length;$('#locName').textContent=ZONES[st.zone].n;toast('منطقتك: '+ZONES[st.zone].n+' · التوصيل '+ZONES[st.zone].f+' ج.م');};
+$('#openCart').onclick=openSheet;
+$('#closeCart').onclick=closeSheet;
+$('#sheetBg').onclick=closeSheet;
+const h0=location.hash;
+const isWelcome=(!h0||h0==='#welcome');
+const cartDemo=(h0==='#cart');
+const doneDemo=(h0==='#done');
+const menuDemo=(h0==='#menu');
+if(cartDemo||doneDemo){st.cart={1:1,2:1,6:1};}
+if(menuDemo){st.rest='مطعم البرنس';}
+if(!isWelcome)$('#splash').classList.add('off');
+$('#startDemo').onclick=()=>{$('#splash').classList.add('off');};
+renderRestaurants();renderCats();renderProducts();renderMenuHead();renderCartBar();renderCourier();if(typeof renderAdmin==='function')renderAdmin();
+goto((isWelcome||cartDemo||doneDemo||menuDemo)?'customer':h0.slice(1));
+if(cartDemo||doneDemo){renderCartBar();renderProducts();openSheet();}
+if(doneDemo){st.confirmed={no:'1058',total:465,courier:'أحمد سمير',pay:'cash'};renderSheet();}
+
+/* logout */
+function logout(role){
+  auth[role]=false;closeSheet();closeModal&&closeModal();
+  if(typeof st!=='undefined')st.confirmed=null;
+  show(role==='admin'?'admin':(role==='courier'?'klogin':'clogin'));
+  toast('تم تسجيل الخروج');
+}
+const _lb=(id,role)=>{const b=$(id);if(b)b.onclick=()=>logout(role);};
+_lb('#cLogout','customer');_lb('#kLogout','courier');_lb('#aLogout','admin');
