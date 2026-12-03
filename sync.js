@@ -174,11 +174,12 @@ window.__fcmToken=async function(token){
   if(!DB||!ME)return;
   await saveFcmToken(token);
 };
-/* التوكن بيتسجّل لحساب الأدمن أو المندوب بس. العميل مبيتسجّلش توكن خالص. */
+/* التوكن بيتسجّل للحساب اللي داخل (بالدور)، والسيرفر هو اللي بيقرر مين يستقبل إيه:
+   أوردر جديد → أدمن ومندوب بس. تغيّر حالة → صاحب الأوردر بس. */
 const PUSH_ROLES=['admin','courier'];
 async function saveFcmToken(token){
   try{
-    if(!ME||PUSH_ROLES.indexOf(ME.role)<0){try{localStorage.removeItem('w_fcm');}catch(e){}return;}
+    if(!ME){try{localStorage.removeItem('w_fcm');}catch(e){}return;}
     /* صف واحد لكل جهاز: نشيل أي صف تاني بنفس التوكن، وبعدين نحدّث صف الحساب */
     await DB.from('device_tokens').delete().eq('token',token).neq('owner',ME.email);
     await DB.from('device_tokens').upsert({role:ME.role,owner:ME.email,token:token},{onConflict:'role,owner'});
