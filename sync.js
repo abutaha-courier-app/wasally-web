@@ -308,3 +308,15 @@ function renderAMap(){
   }catch(e){console.warn('init',e);}
 })();
 DB&&DB.auth.onAuthStateChange((ev,s)=>{if(ME&&s){ME.token=s.access_token;ME.refresh=s.refresh_token;ME.exp=s.expires_at;if(ev==='TOKEN_REFRESHED')bridgeAuth();}});
+
+/* ---- تحديث تلقائي كل 15 ثانية (بجانب الريلتايم) للأدمن والمندوب ---- */
+setInterval(async()=>{
+  try{
+    if(!DB||!ME)return;
+    if(document.visibilityState!=='visible')return;
+    if(ME.role!=='admin'&&ME.role!=='courier')return;
+    await loadPrivate();
+    renderAllViews();
+    if(typeof checkNewOrders==='function')checkNewOrders();
+  }catch(e){}
+},15000);

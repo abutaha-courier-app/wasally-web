@@ -95,3 +95,69 @@ function renderMoneyCouriers(F){
       toast('تمت التصفية مع '+n);renderAdmin();});
   });
 }
+
+/* ---------- النسخ الاحتياطية (JSON) ---------- */
+async function bkRows(){
+  try{const r=await DB.from('backups').select('id,at,kind,note,counts').order('id',{ascending:false}).limit(15);
+    return (r&&!r.error)?(r.data||[]):[];}catch(e){return [];}
+}
+function bkWhen(at){
+  try{return new Date(at).toLocaleString('ar-EG',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}catch(e){return String(at||'');}
+}
+function bkSummary(c){
+  if(!c)return '';
+  return 'أوردرات '+c.orders+' · شركاء '+c.restaurants+' · منتجات '+c.products+' · عملاء '+c.customers;
+}
+async function renderABk(){
+  const el=$('#atab-bk'); if(!el)return;
+  el.innerHTML=`<div class="card"><div class="card-h"><b>النسخ الاحتياطية</b><small>JSON</small></div>
+    <div class="bkwrap"><button class="btn gold" id="bkNow">نسخة احتياطية دلوقتي</button>
+    <p class="hint">النسخة بتشمل الطلبات والشركاء والمنتجات والعملاء والمناديب والمناطق. بتتعمل نسخة تلقائيًا قبل أي مسح، ونسخة يومية 5 الصبح. آخر 15 نسخة محفوظة.</p></div>
+    <div class="bklist" id="bkList"><div class="empty">جاري التحميل…</div></div></div>`;
+  const b=$('#bkNow'); if(b)b.onclick=()=>bkMake();
+  await bkPaint();
+}
+async function bkPaint(){
+  const box=$('#bkList'); if(!box)return;
+  const rows=await bkRows();
+  box.innerHTML=rows.length?rows.map(r=>`<div class="bkrow">
+      <div><b>${bkWhen(r.at)}</b><small>${esc(bkKind(r.kind))} · ${bkSummary(r.counts)}</small></div>
+      <button class="mbtn" data-bk="${r.id}">تنزيل</button></div>`).join(''):'<div class="empty">مفيش نسخ لسه</div>';
+  box.querySelectorAll('[data-bk]').forEach(x=>x.onclick=()=>bkDownload(x.dataset.bk));
+}
+function bkKind(k){return k==='daily'?'تلقائية يومية':k==='auto-before-delete'?'قبل المسح':k==='manual'?'يدوية':(k||'');}
+async function bkMake(){
+  const b=$('#bkNow');
+  if(b){if(b.dataset.busy)return;b.dataset.busy='1';b.textContent='بجهّز النسخة…';}
+  try{
+    const r=await DB.rpc('backup_snapshot',{p_kind:'manual',p_note:'زر الأدمن'});
+    if(r&&r.error){toast('تعذّر عمل النسخة');}
+    else{toast('تم عمل النسخة الاحتياطية ✓');await bkDownload(r.data,true);}
+  }catch(e){toast('تعذّر عمل النسخة');}
+  if(b){delete b.dataset.busy;b.textContent='نسخة احتياطية دلوقتي';}
+  await bkPaint();
+}
+async function bkDownload(id,quiet){
+  let payload=null;
+  try{
+    const r=await DB.from('backups').select('payload').eq('id',id).single();
+    if(r&&!r.error&&r.data)payload=r.data.payload;
+  }catch(e){}
+  if(!payload){if(!quiet)toast('مش قادر أجيب النسخة');return;}
+  const name='wasally-backup-'+id+'-'+new Date().toISOString().slice(0,10)+'.json';
+  const text=JSON.stringify(payload,null,2);
+  let link='';
+  try{
+    const up=await DB.storage.from('backups').upload(name,new Blob([text],{type:'application/json'}),{contentType:'application/json',upsert:true});
+    if(!up||!up.error){const s=await DB.storage.from('backups').createSignedUrl(name,604800);if(s&&!s.error&&s.data)link=s.data.signedUrl;}
+  }catch(e){}
+  try{
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/json'}));a.download=name;
+    document.body.appendChild(a);a.click();a.remove();
+  }catch(e){}
+  if(link){
+    const box=$('#bkList');
+    if(box){const d=document.createElement('div');d.className='bkrow';d.innerHTML=`<div><b>${esc(name)}</b><small>لينك تنزيل صالح 7 أيام</small></div><a class="mbtn" href="${esc(link)}" target="_blank" rel="noopener">افتح اللينك</a>`;box.prepend(d);}
+    if(!quiet)toast('النسخة جاهزة للتنزيل');
+  }else if(!quiet)toast('النسخة اتحملت');
+}

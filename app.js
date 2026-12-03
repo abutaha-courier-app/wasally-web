@@ -282,21 +282,37 @@ function renderSheet(){
     }
     const nmFinal=nm.length>=2?nm:((ME&&ME.name&&String(ME.name).trim().length>=2)?String(ME.name).trim():'عميل');
     const items2=cartItems(), z=ZONES[st.zone], tt=subTotal()+shipFee(z);
-    const num=(typeof newOrderId==='function')?newOrderId():String(Date.now()).slice(-6);
+    let num=(typeof newOrderId==='function')?newOrderId():String(Date.now()).slice(-6);
     const restName=items2.length?items2[0].c:'طلب';
     const lp=(typeof ME!=='undefined'&&ME&&ME.role==='customer')?ME.phone:ph;
     const ord={id:num,n:nmFinal,ph:lp,r:restName,a:z.n+' · '+ad+(lm?' · علامة مميزة: '+lm:''),z:z.n,amt:tt,fee:shipFee(z),pay:(st.pay==='cash'?'كاش':'أونلاين'),st:'new',cr:'',nt:((st.form.nt||'').trim()+(lp!==ph?' · رقم للتواصل: '+ph:'')).trim(),settled:false,ts:Date.now(),lat:(st.form.lat!=null?+st.form.lat:null),lng:(st.form.lng!=null?+st.form.lng:null),lblr:(st.form.lbl||'')};
     const btn=$('#doConfirm');
     if(btn&&btn.dataset.busy)return;
     if(btn){btn.dataset.busy='1';btn.textContent='جاري إرسال الطلب…';}
-    let sent=true;
+    let sent=true,insErr=null;
     if(typeof dbIns==='function'){
-      try{const r=await dbIns('orders',orderRow(ord));sent=!(r&&r.error);}catch(e){sent=false;}
+      try{
+        let r=await dbIns('orders',orderRow(ord));
+        if(r&&r.error&&/duplicate key/i.test(String(r.error.message||''))){
+          num=(typeof newOrderId==='function')?newOrderId():String(Date.now()).slice(-6);
+          ord.id=num;
+          r=await dbIns('orders',orderRow(ord));
+        }
+        if(r&&r.error){insErr=r.error;sent=false;}
+      }catch(e){sent=false;insErr=e;}
     }
     if(!sent){
       if(btn){delete btn.dataset.busy;btn.textContent='تأكيد الطلب';}
-      const e=$('#fErr');e.textContent='تعذّر إرسال الطلب. اتأكد من الاتصال وحاول تاني، سلتك زي ما هي.';e.hidden=false;
-      toast('الطلب مابعتش، حاول تاني');return;
+      const raw=String((insErr&&(insErr.message||insErr.error_description||insErr.name))||'');
+      let why='تعذّر إرسال الطلب. اتأكد من الاتصال وحاول تاني، سلتك زي ما هي.';
+      if(/row-level security|policy/i.test(raw))why='الطلب اترفض: رقم الموبايل المسجّل في حسابك مش مطابق لرقم الأوردر. اعمل خروج وادخل تاني برقم موبايلك، ولو المشكلة فضلت كلّم الإدارة.';
+      else if(/duplicate key/i.test(raw))why='حصل تكرار في رقم الأوردر. اضغط «تأكيد الطلب» تاني.';
+      else if(/jwt|token|expired|not authenticated/i.test(raw))why='جلستك انتهت. اعمل دخول تاني وكرر الطلب، وسلتك زي ما هي.';
+      else if(/fetch|network|failed|timeout|offline/i.test(raw))why='النت قطع. اتأكد من الإنترنت وحاول تاني، سلتك زي ما هي.';
+      const e=$('#fErr');e.textContent=why;e.hidden=false;
+      toast('الطلب مابعتش، حاول تاني');
+      try{console.warn('order insert rejected:',raw);}catch(_){}
+      return;
     }
     ORDERS.unshift(ord);
     AROWS.unshift({id:num,c:nmFinal,ph:ph,z:z.n,d:'لم يُوزّع',amt:tt,st:'جديد',k:'new'});
