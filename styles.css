@@ -23,12 +23,12 @@ body{
   background:linear-gradient(180deg,rgba(8,6,4,.94),rgba(8,6,4,.6));
   border-bottom:1px solid var(--line2);flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px}
-.logo{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;padding:3px;
+.logo{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;padding:3px;
   background:radial-gradient(120% 120% at 30% 0%, #241a08 0%, #0b0803 70%);
   border:1px solid rgba(224,169,43,.45);
   box-shadow:0 8px 22px -10px rgba(224,169,43,.55), inset 0 1px 0 rgba(255,255,255,.08)}
-.logo img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 2px 6px rgba(224,169,43,.35))}
-.logo.sm{width:26px;height:26px;border-radius:9px;padding:2px}
+.logo img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;filter:drop-shadow(0 2px 6px rgba(224,169,43,.35))}
+.logo.sm{width:26px;height:26px;border-radius:50%;padding:2px}
 .bname b{display:block;font-size:16px;font-weight:800;letter-spacing:-.2px}
 .bname small{color:var(--mut);font-size:11px}
 .tabs{display:flex;gap:6px;margin-inline-start:auto;background:rgba(255,255,255,.045);
@@ -277,7 +277,7 @@ td.n{color:var(--mut);font-size:11px}
 .logincard{width:100%;max-width:360px;padding:26px 22px;border-radius:24px;text-align:center;
   border:1px solid var(--line);background:linear-gradient(165deg,rgba(255,255,255,.08),rgba(255,255,255,.02));
   box-shadow:0 40px 80px -40px #000}
-.logo.big{width:96px;height:96px;border-radius:26px;padding:5px;margin:0 auto 16px}
+.logo.big{width:96px;height:96px;border-radius:50%;padding:5px;margin:0 auto 16px}
 .logincard h2{margin:0 0 4px;font-size:19px}
 .logincard p{margin:0 0 18px;color:var(--mut);font-size:12px}
 .logincard label{display:block;text-align:right;font-size:11.5px;color:var(--mut);margin-bottom:10px}
@@ -490,3 +490,45 @@ dialog.sheet button{min-height:46px}
 .cartbar,#v-customer .cartbar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 @media(max-width:560px){#v-customer .cartbar{position:sticky!important;inset-inline:auto!important;bottom:0!important;margin:0 8px 8px!important;border-radius:16px!important;z-index:5}
 #v-customer .pad{height:24px!important}}
+
+/* ===== roleseg (login role switch) ===== */
+.roleseg{display:flex;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:4px;margin:4px 0 14px}
+.roleseg .rs{flex:1;font-family:inherit;font-size:12.5px;font-weight:800;color:#9c8f79;background:none;border:0;border-radius:9px;padding:9px 4px;cursor:pointer;transition:.15s}
+.roleseg .rs.on{background:linear-gradient(180deg,#e8b944,#c9932a);color:#1a1206;box-shadow:0 2px 10px rgba(224,169,43,.25)}
+
+/* ===== طلباتي ===== */
+.molist{padding:12px 12px 90px;display:flex;flex-direction:column;gap:10px}
+.moc{background:rgba(255,255,255,.04);border:1px solid rgba(224,169,43,.18);border-radius:14px;padding:12px}
+.moc-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;color:#f3e9d2}
+.moc-h b{font-weight:800}
+.cst{font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:20px;background:rgba(255,255,255,.08);color:#cbbf9f;white-space:nowrap}
+.cst.st-new{background:rgba(224,169,43,.16);color:#e8b944}
+.cst.st-assigned{background:rgba(90,160,255,.16);color:#7fb2ff}
+.cst.st-onway{background:rgba(90,200,255,.16);color:#6fd0ff}
+.cst.st-done{background:rgba(60,200,120,.16);color:#4fd18a}
+.cst.st-cancel,.cst.st-rej{background:rgba(255,90,90,.16);color:#ff8080}
+.cst.st-late{background:rgba(255,180,80,.16);color:#ffb450}
+.moc-m{margin-top:6px;font-size:11.5px;color:#a4977f}
+.moc-d{margin-top:4px;font-size:11.5px;color:#8d8168}
+.moc-x{margin-top:10px;border-top:1px solid rgba(255,255,255,.07);padding-top:8px;display:flex;flex-direction:column;gap:6px}
+.moc-x>div{display:flex;justify-content:space-between;gap:10px;font-size:11.5px}
+.moc-x span{color:#8d8168}
+.moc-x b{color:#f3e9d2;font-weight:700;text-align:left}
+
+/* ===== تتبّع المندوب (طلباتي) ===== */
+#myTrack{padding:12px 12px 0}
+.trackbox{background:linear-gradient(180deg,rgba(224,169,43,.12),rgba(224,169,43,.03));border:1px solid rgba(224,169,43,.3);border-radius:16px;padding:12px}
+.tb-h{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;color:#f3e9d2;margin-bottom:10px}
+.tb-h b{font-weight:800;color:#e8b944}
+.tb-h span{font-size:11px;color:#a4977f}
+.tb-map{height:180px;border-radius:12px;overflow:hidden;background:rgba(0,0,0,.35)}
+.tb-f{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:12px;color:#cbbf9f}
+.tb-f b{color:#f3e9d2}
+.tb-s{font-size:10.5px;color:#8d8168}
+.callbtn{display:inline-flex;align-items:center;gap:6px;background:rgba(60,200,120,.14);border:1px solid rgba(60,200,120,.35);color:#4fd18a;font-weight:800;font-size:11.5px;padding:7px 12px;border-radius:20px;text-decoration:none;white-space:nowrap}
+.tb-n{margin-top:8px;font-size:11px;color:#a4977f}
+.mkh{font-size:22px;line-height:30px;text-align:center;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}
+
+/* دائري دايماً: اللوجو جوه دايرة والباكنج مالي الدايرة */
+.logo,.logo.sm,.logo.big{border-radius:50%!important;overflow:hidden;aspect-ratio:1/1}
+.logo img{border-radius:50%!important;object-fit:cover!important}

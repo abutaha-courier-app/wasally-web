@@ -2,7 +2,7 @@
 const SUPA_URL='https://kjizkbhbnwjezxlemlda.supabase.co';
 const SUPA_KEY='sb_publishable_jtWPPDaAZwV40sO_3AmaTg_WuyaLVkN';
 let DB=null, SYNC_ON=false, ME=null, LOCS=[];
-try{ if(window.supabase) DB=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true}}); }catch(e){ DB=null; }
+try{ if(window.supabase) DB=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,lock:(name,to,fn)=>fn()}}); }catch(e){ DB=null; }
 
 const mapOrder=o=>({id:String(o.id),n:o.name,ph:o.phone,a:o.address,z:o.zone,r:o.restaurant,
   amt:o.amount|0,fee:o.fee|0,pay:o.pay,st:o.status,cr:o.courier||'',nt:o.note||'',settled:!!o.settled,
@@ -144,20 +144,38 @@ async function afterLogin(){
   auth[ME.role]=true;
   await syncLoad();subscribe();bridgeAuth();
   show(ROLE_VIEW[ME.role]);
+  if(typeof watchMyOrders==='function')watchMyOrders();
   if(ME.role!=='customer')setTimeout(askNotif,1200);
 }
+function withTimeout(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);}
 async function appLogin(role,email,pw,allowSignup){
-  if(!DB){toast('مفيش اتصال بالسيرفر');return;}
-  let r=await DB.auth.signInWithPassword({email,password:pw});
+  const BTN={customer:'#cLogin',courier:'#kLogin',admin:'#doLogin'};
+  const ERR={customer:'#cErr',courier:'#kErr',admin:'#aErr'};
+  const btn=$(BTN[role]),errEl=$(ERR[role]);
+  const lbl=btn?btn.textContent:'دخول';
+  const reset=()=>{if(btn){btn.disabled=false;btn.textContent=lbl;}};
+  const fail=m=>{reset();if(errEl){errEl.textContent=m;errEl.hidden=false;}toast(m);};
+  if(errEl){errEl.hidden=true;errEl.textContent='';}
+  if(btn){btn.disabled=true;btn.textContent='جاري الدخول…';}
+  if(!DB){fail('مفيش اتصال بالسيرفر، اتأكد من الإنترنت وحاول تاني');return;}
+  let r=null;
+  try{r=await withTimeout(DB.auth.signInWithPassword({email,password:pw}),12000);}
+  catch(e){fail(e&&e.message==='timeout'?'السيرفر ماردّش على الدخول. اتأكد من الإنترنت وحاول تاني':'تعذّر تسجيل الدخول، حاول تاني');return;}
   if(r.error&&allowSignup&&/invalid/i.test(r.error.message)){
-    const s=await DB.auth.signUp({email,password:pw});
-    if(s.error||!s.data.session){toast(role==='customer'?'الكود غلط لرقم الموبايل ده':'بيانات الدخول غلط');return;}
-    r={data:s.data,error:null};
+    let sg=null;
+    try{sg=await withTimeout(DB.auth.signUp({email,password:pw}),12000);}catch(e){fail('تعذّر إنشاء الحساب، حاول تاني');return;}
+    if(sg.error||!sg.data.session){fail(role==='customer'?'الكود غلط لرقم الموبايل ده':'بيانات الدخول غلط');return;}
+    r={data:sg.data,error:null};
   }
-  if(r.error||!r.data.session){toast('بيانات الدخول غلط');return;}
-  const me=meFrom(r.data.session);
-  if(me.role!==role){await DB.auth.signOut();toast('الحساب ده مش مسموح له بالدخول هنا');return;}
-  ME=me;SEEN=null;await afterLogin();toast(role==='admin'?'أهلاً بيك في لوحة تحكم وصلي':(role==='courier'?'أهلاً بيك يا مندوب':'أهلاً بيك في وصلي'));
+  if(r.error||!r.data.session){fail('بيانات الدخول غلط. اتأكد من الإيميل وكلمة السر');return;}
+  let me=null;
+  try{me=meFrom(r.data.session);}catch(e){}
+  if(!me){fail('الحساب ده مش مظبوط، كلّم الإدارة');return;}
+  ME=me;SEEN=null;
+  try{await afterLogin();}catch(e){console.warn('afterLogin',e);}
+  reset();
+  toast(me.role!==role?('انت داخل كـ'+(me.role==='courier'?'مندوب':(me.role==='admin'?'إدارة':'عميل'))+' · اتفتحت شاشتك')
+    :(role==='admin'?'أهلاً بيك في لوحة تحكم وصلي':(role==='courier'?'أهلاً بيك يا مندوب':'أهلاً بيك في وصلي')));
 }
 async function authSignOut(){
   stopShare();unsubscribe();

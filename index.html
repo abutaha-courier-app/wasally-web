@@ -13,7 +13,7 @@
 <link rel="icon" href="logo.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="styles.css?v=1796273201">
+<link rel="stylesheet" href="styles.css?v=1796273225">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
@@ -40,11 +40,18 @@
       <div class="logincard">
         <span class="logo big"><img src="logo.png" alt=""></span>
         <h2>دخول العميل</h2>
-        <p>سجّل دخولك برقم الموبايل</p>
+        <p>اطلب أكل، مشروبات وبقالة · برقم موبايلك وكود 4 أرقام</p>
+        <div class="roleseg">
+          <button class="rs on" data-go="clogin">عميل</button>
+          <button class="rs" data-go="klogin">مندوب</button>
+          <button class="rs" data-go="admin">الإدارة</button>
+        </div>
+
         <label>رقم الموبايل<input class="ltr" id="cPhone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
         <label>كود الدخول (4 أرقام)<input class="ltr" id="cCode" type="tel" inputmode="numeric" maxlength="4" placeholder="• • • •" autocomplete="one-time-code"></label>
+        <div class="err" id="cErr" hidden></div>
         <button class="confirm" id="cLogin">دخول</button>
-        <div class="hint">نسخة تجريبية · بيانات وهمية</div>
+        <div class="hint">مندوب؟ اختار «مندوب» فوق</div>
       </div>
     </div>
   </section>
@@ -55,11 +62,18 @@
       <div class="logincard">
         <span class="logo big"><img src="logo.png" alt=""></span>
         <h2>دخول المندوب</h2>
-        <p>سجّل دخولك برقم الموبايل المسجّل مع الشركة</p>
+        <p>برقم الموبايل وكلمة السر اللي الشركة ادتها لك</p>
+        <div class="roleseg">
+          <button class="rs" data-go="clogin">عميل</button>
+          <button class="rs on" data-go="klogin">مندوب</button>
+          <button class="rs" data-go="admin">الإدارة</button>
+        </div>
+
         <label>رقم الموبايل<input class="ltr" id="kPhone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
         <label>كلمة السر<input id="kPass" type="password" autocomplete="current-password"></label>
+        <div class="err" id="kErr" hidden></div>
         <button class="confirm" id="kLogin">دخول</button>
-        <div class="hint">نسخة تجريبية · بيانات وهمية</div>
+        <div class="hint">عميل؟ اختار «عميل» فوق</div>
       </div>
     </div>
   </section>
@@ -72,6 +86,7 @@
         <div class="screen" id="screen">
           <div class="appbar">
             <div class="ab-r"><span class="logo sm"><img src="logo.png" alt=""></span><b>وصلي</b></div>
+            <button class="loc" id="myOrdersBtn">📦 طلباتي</button>
             <button class="loc lo" id="cLogout" title="تسجيل الخروج">خروج ⎋</button>
             <button class="loc" id="locBtn">📍 <span id="locName">المنصورة</span> ▾</button>
           </div>
@@ -112,6 +127,23 @@
     </div>
   </section>
 
+  <!-- ===== MY ORDERS ===== -->
+  <section class="view" id="v-myorders">
+    <div class="stage">
+      <div class="phone">
+        <div class="phone-top"><i></i><span>9:41</span><em></em></div>
+        <div class="screen">
+          <div class="appbar">
+            <div class="ab-r"><span class="logo sm"><img src="logo.png" alt=""></span><b>طلباتي</b></div>
+            <button class="loc" id="moBack">رجوع ←</button>
+          </div>
+          <div id="myTrack" hidden></div>
+          <div id="myOrders" class="molist"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ===== COURIER ===== -->
   <section class="view" id="v-courier">
     <div class="crow">
@@ -133,6 +165,7 @@
         <p>خاص بإدارة شركة وصلي</p>
         <label>البريد الإلكتروني<input class="ltr" id="aEmail" type="email" placeholder="name@company.com" autocomplete="username"></label>
         <label>كلمة السر<input id="aPass" type="password" autocomplete="current-password"></label>
+        <div class="err" id="aErr" hidden></div>
         <button class="confirm" id="doLogin">دخول</button>
         <div class="hint">نسخة تجريبية · بيانات وهمية</div>
       </div>
@@ -194,10 +227,10 @@
 <div class="toast" id="toast"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js?v=1796273201"></script>
-<script src="admin.js?v=1796273201"></script>
-<script src="admin2.js?v=1796273201"></script>
-<script src="admin3.js?v=1796273201"></script>
-<script src="sync.js?v=1796273201"></script>
+<script src="app.js?v=1796273225"></script>
+<script src="admin.js?v=1796273225"></script>
+<script src="admin2.js?v=1796273225"></script>
+<script src="admin3.js?v=1796273225"></script>
+<script src="sync.js?v=1796273225"></script>
 </body>
 </html>

@@ -149,7 +149,12 @@ function renderSheet(){
         ${c.lm?`<div><span>علامة مميزة</span><b>${esc(c.lm)}</b></div>`:''}
         ${c.nt?`<div><span>ملاحظات</span><b>${esc(c.nt)}</b></div>`:''}
       </div>
-      <div class="sync">✓ الطلب وصل للوحة التحكم وتطبيق المندوب</div></div>
+      <div class="osum">
+        <div><span>الشحن</span><b>${money(c.fee||0)}</b></div>
+        <div><span>الحالة</span><b id="confSt">${CSTL[(ORDERS.find(o=>String(o.id)===String(c.no))||{}).st]||'تم استلام طلبك'}</b></div>
+      </div>
+      <div class="sync">✓ الطلب وصل للوحة التحكم وتطبيق المندوب</div>
+      <button class="confirm" id="goMyOrders" style="margin-top:10px">تتبّع الطلب في «طلباتي»</button></div>
       <div class="track">
         <div class="tstep on"><span class="tdot"></span><div><b>تم استلام الطلب</b><small>دلوقتي · ${c.no}</small></div></div>
         <div class="tstep"><span class="tdot"></span><div><b>جاري التجهيز</b><small>المتجر بيجهّز طلبك</small></div></div>
@@ -158,6 +163,7 @@ function renderSheet(){
       </div>
       <button class="confirm" id="newOrder">طلب جديد</button>`;
     $('#newOrder').onclick=()=>{st.cart={};st.confirmed=null;closeSheet();renderProducts();renderCartBar();};
+    {const g=$('#goMyOrders');if(g)g.onclick=()=>{closeSheet();openMyOrders();};}
     return;
   }
   const items=cartItems();
@@ -202,7 +208,7 @@ function renderSheet(){
     $('#totVal').textContent=money(subTotal()+nf);
     toast('التوصيل لـ '+ZONES[st.zone].n+' · '+nf+' ج.م');
   };
-  $('#doConfirm').onclick=()=>{
+  $('#doConfirm').onclick=async()=>{
     const nm=(st.form.n||'').trim(), ph=(st.form.ph||'').replace(/\D/g,''), ad=(st.form.ad||'').trim(), lm=(st.form.lm||'').trim();
     let msg='';
     if(nm.length<3)msg='اكتب اسمك بالكامل';
@@ -217,15 +223,30 @@ function renderSheet(){
     const num=(typeof newOrderId==='function')?newOrderId():String(Date.now()).slice(-6);
     const restName=items2.length?items2[0].c:'طلب';
     const lp=(typeof ME!=='undefined'&&ME&&ME.role==='customer')?ME.phone:ph;
-    const ord={id:num,n:nm,ph:lp,r:restName,a:z.n+' · '+ad+(lm?' · علامة مميزة: '+lm:''),z:z.n,amt:tt,fee:z.f,pay:(st.pay==='cash'?'كاش':'أونلاين'),st:'new',cr:'',nt:((st.form.nt||'').trim()+(lp!==ph?' · رقم للتواصل: '+ph:'')).trim(),settled:false,ts:Date.now()};
+    const ord={id:num,n:nm,ph:lp,r:restName,a:z.n+' · '+ad+(lm?' · علامة مميزة: '+lm:''),z:z.n,amt:tt,fee:shipFee(z),pay:(st.pay==='cash'?'كاش':'أونلاين'),st:'new',cr:'',nt:((st.form.nt||'').trim()+(lp!==ph?' · رقم للتواصل: '+ph:'')).trim(),settled:false,ts:Date.now()};
+    const btn=$('#doConfirm');
+    if(btn&&btn.dataset.busy)return;
+    if(btn){btn.dataset.busy='1';btn.textContent='جاري إرسال الطلب…';}
+    let sent=true;
+    if(typeof dbIns==='function'){
+      try{const r=await dbIns('orders',orderRow(ord));sent=!(r&&r.error);}catch(e){sent=false;}
+    }
+    if(!sent){
+      if(btn){delete btn.dataset.busy;btn.textContent='تأكيد الطلب';}
+      const e=$('#fErr');e.textContent='تعذّر إرسال الطلب. اتأكد من الاتصال وحاول تاني، سلتك زي ما هي.';e.hidden=false;
+      toast('الطلب مابعتش، حاول تاني');return;
+    }
     ORDERS.unshift(ord);
     AROWS.unshift({id:num,c:nm,ph:ph,z:z.n,d:'لم يُوزّع',amt:tt,st:'جديد',k:'new'});
     let cu=CUSTOMERS.find(x=>x.ph===ph);
     if(!cu){cu={id:Date.now(),n:nm,ph:ph};CUSTOMERS.push(cu);if(typeof dbIns==='function')dbIns('customers',{name:nm,phone:ph});}
     else if(cu.n!==nm){cu.n=nm;if(typeof dbUpd==='function')dbUpd('customers',{phone:ph},{name:nm});}
-    if(typeof dbIns==='function')dbIns('orders',orderRow(ord)).then(r=>{if(r&&r.error){ORDERS.shift();AROWS.shift();st.confirmed=null;renderSheet();renderCourier();toast('تعذّر إرسال الطلب، سجّل دخولك وحاول تاني');}else if(typeof syncLoad==='function')syncLoad();});
-    st.confirmed={no:num,total:tt,courier:'أحمد سمير',pay:st.pay,n:nm,ph:ph,ad:z.n+' · '+ad,lm:lm,nt:(st.form.nt||'').trim()};
-    renderSheet();renderCourier();if(typeof renderAdmin==='function')renderAdmin();toast('تم تأكيد الطلب ✓');
+    st.cart={};
+    st.confirmed={no:num,total:tt,fee:shipFee(z),zone:z.n,courier:'',pay:st.pay,n:nm,ph:ph,ad:z.n+' · '+ad,lm:lm,nt:(st.form.nt||'').trim()};
+    if(btn)delete btn.dataset.busy;
+    renderSheet();renderCartBar();renderProducts();renderCourier();if(typeof renderAdmin==='function')renderAdmin();
+    toast('تم تأكيد الطلب ✓');
+    if(typeof syncLoad==='function')syncLoad().then(()=>{renderMyOrders();}).catch(()=>{});
   };
 }
 function openSheet(){
@@ -286,6 +307,7 @@ function goto(v){
   if(v==='customer'&&!auth.customer)v='clogin';
   if(v==='courier'&&!auth.courier)v='klogin';
   if(v==='admin-dash'&&!auth.admin)v='admin';
+  if(v==='myorders'&&!auth.customer)v='clogin';
   show(v);
 }
 const okPhone=s=>/^01\d{9}$/.test(s);
@@ -313,6 +335,9 @@ $('#locBtn').onclick=()=>{st.zone=(st.zone+1)%ZONES.length;$('#locName').textCon
 $('#openCart').onclick=openSheet;
 {const ob=document.getElementById('openBar');if(ob)ob.onclick=openSheet;}
 $('#closeCart').onclick=closeSheet;
+{const b=document.getElementById('myOrdersBtn');if(b)b.onclick=()=>openMyOrders();}
+{const b=document.getElementById('moBack');if(b)b.onclick=()=>goto('customer');}
+document.querySelectorAll('.roleseg .rs').forEach(b=>b.onclick=()=>show(b.dataset.go));
 {const sh=document.getElementById('sheet');sh.addEventListener('cancel',function(){closeSheet();});sh.addEventListener('click',function(e){if(e.target===sh)closeSheet();});}
 const h0=location.hash;
 const isWelcome=(!h0||h0==='#welcome');
@@ -337,3 +362,98 @@ function logout(role){
 }
 const _lb=(id,role)=>{const b=$(id);if(b)b.onclick=()=>logout(role);};
 _lb('#cLogout','customer');_lb('#kLogout','courier');_lb('#aLogout','admin');
+
+
+/* ===== طلباتي (العميل) ===== */
+const CSTL={new:'تم استلام طلبك',assigned:'تم قبول الطلب',onway:'مع المندوب',done:'تم التسليم',cancel:'ملغي',rej:'ملغي',late:'متأخر'};
+function fmtWhen(ts){try{return new Date(ts||Date.now()).toLocaleString('ar-EG',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}catch(e){return '';}}
+function payLbl(v){return (v==='كاش'||v==='cash')?'كاش عند الاستلام':'مدفوع أونلاين';}
+function myOrders(){
+  if(typeof ME==='undefined'||!ME)return [];
+  const ph=ME.phone||'';
+  return ORDERS.filter(o=>o.ph===ph||(o.nt||'').indexOf(ph)>=0).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
+}
+function activeMyOrder(){
+  const l=myOrders();
+  return l.find(o=>o.st==='onway')||l.find(o=>o.st==='assigned')||null;
+}
+let MOM=null,MOK=null,MOCK=null,MOKEY='';
+function renderMyTrack(){
+  const box=$('#myTrack');if(!box)return;
+  const o=activeMyOrder();
+  if(!o||!o.cr){box.hidden=true;box.innerHTML='';MOM=null;MOK=null;MOCK=null;MOKEY='';return;}
+  const key=String(o.id)+'|'+o.cr;
+  const loc=LOCS.find(l=>l.courier===o.cr);
+  const fresh=!!(loc&&(Date.now()-new Date(loc.updated_at||0).getTime())<10*60000);
+  const cou=(typeof COURIERS!=='undefined'?COURIERS:[]).find(c=>c.n===o.cr)||{};
+  if(key!==MOKEY){
+    box.hidden=false;
+    box.innerHTML='<div class="trackbox">'
+      +'<div class="tb-h"><b>🛵 المندوب في الطريق ليك</b><span>أوردر #'+esc(String(o.id))+'</span></div>'
+      +'<div id="moTrackMap" class="tb-map"></div>'
+      +'<div class="tb-f"><span>المندوب: <b>'+esc(o.cr)+'</b></span>'
+      +(cou.ph?'<a class="callbtn" href="tel:'+esc(cou.ph)+'">📞 '+esc(cou.ph)+'</a>':'<span class="tb-s">📞 رقم المندوب في تطبيق المندوب</span>')
+      +'</div>'
+      +'<div class="tb-n" id="moTrackNote">'+(fresh?'بيتحرك ناحيتك · بيتحدّث تلقائي':'لسه بيحدّد موقعه')+'</div>'
+      +'</div>';
+    MOKEY=key;MOK=null;MOCK=null;MOM=null;
+    if(window.L)MOM=mkMap('moTrackMap');
+  }else{
+    const n=$('#moTrackNote');if(n)n.textContent=fresh?'بيتحرك ناحيتك · بيتحدّث تلقائي':'لسه بيحدّد موقعه';
+  }
+  if(!window.L||!MOM)return;
+  setTimeout(function(){try{MOM.invalidateSize();}catch(e){}},60);
+  if(!fresh)return;
+  const ll=[loc.lat,loc.lng];
+  if(!MOK)MOK=L.marker(ll,{icon:mk()}).addTo(MOM).bindTooltip(o.cr);
+  else MOK.setLatLng(ll);
+  if(window.MYPOS){
+    if(!MOCK)MOCK=L.marker(MYPOS,{icon:mkHome()}).addTo(MOM).bindTooltip('انت هنا');
+    else MOCK.setLatLng(MYPOS);
+  }
+  if(!MOM._fit){
+    const pts=[ll].concat(window.MYPOS?[MYPOS]:[]);
+    try{MOM.fitBounds(pts,{maxZoom:16,padding:[40,40]});}catch(e){MOM.setView(ll,15);}
+    MOM._fit=1;
+  }
+}
+const mkHome=()=>window.L&&L.divIcon({className:'mkh',html:'🏠',iconSize:[30,30],iconAnchor:[15,15]});
+function renderMyOrders(){
+  const el=$('#myOrders');if(!el)return;
+  const list=myOrders();
+  if(!list.length){el.innerHTML='<div class="empty">لسه مفيش طلبات. اطلب من الصفحة الرئيسية.</div>';renderMyTrack();return;}
+  el.innerHTML=list.map(function(o){
+    const st=o.st||'new';
+    return '<div class="moc" data-mo="1">'
+      +'<div class="moc-h"><b>طلب رقم '+esc(String(o.id))+'</b><span class="cst st-'+esc(st)+'">'+(CSTL[st]||'تم استلام طلبك')+'</span></div>'
+      +'<div class="moc-m">'+fmtWhen(o.ts)+' · '+money(o.amt)+' · '+payLbl(o.pay)+'</div>'
+      +'<div class="moc-d">'+esc(o.r||'')+' · '+esc(o.a||'')+'</div>'
+      +'<div class="moc-x" hidden>'
+      +'<div><span>الاسم</span><b>'+esc(o.n||'')+'</b></div>'
+      +'<div><span>الموبايل</span><b>'+esc(o.ph||'')+'</b></div>'
+      +'<div><span>العنوان</span><b>'+esc(o.a||'')+'</b></div>'
+      +'<div><span>الشحن</span><b>'+money(o.fee||0)+'</b></div>'
+      +'<div><span>الإجمالي</span><b>'+money(o.amt)+'</b></div>'
+      +'<div><span>المندوب</span><b>'+esc(o.cr||'لسه بيتوزّع')+'</b></div>'
+      +(o.nt?'<div><span>ملاحظات</span><b>'+esc(o.nt)+'</b></div>':'')
+      +'</div></div>';
+  }).join('');
+  el.querySelectorAll('[data-mo]').forEach(function(c){c.onclick=function(){const x=c.querySelector('.moc-x');if(x)x.hidden=!x.hidden;};});
+  renderMyTrack();
+}
+function askMyPos(){
+  try{
+    if(window.MYPOS||!navigator.geolocation)return;
+    navigator.geolocation.getCurrentPosition(function(p){
+      window.MYPOS=[p.coords.latitude,p.coords.longitude];renderMyTrack();
+    },function(){},{enableHighAccuracy:false,timeout:8000,maximumAge:60000});
+  }catch(e){}
+}
+function openMyOrders(){renderMyOrders();show('myorders');askMyPos();if(typeof syncLoad==='function')syncLoad().then(renderMyOrders).catch(function(){});}
+let MYORD_CH=null,MYORD_T=null;
+function watchMyOrders(){
+  if(typeof DB==='undefined'||!DB||typeof ME==='undefined'||!ME)return;
+  const refresh=function(){if(typeof syncLoad==='function')syncLoad().then(function(){renderMyOrders();if(st.confirmed)renderSheet();}).catch(function(){});};
+  try{if(!MYORD_CH){MYORD_CH=DB.channel('w-myord').on('postgres_changes',{event:'*',schema:'public',table:'orders'},refresh).subscribe();}}catch(e){}
+  if(!MYORD_T){MYORD_T=setInterval(function(){if(typeof ME==='undefined'||!ME||ME.role!=='customer')return;refresh();},20000);}
+}
