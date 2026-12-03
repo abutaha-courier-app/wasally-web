@@ -4,7 +4,7 @@ function fin(){
   const O=ORDERS, D=O.filter(o=>o.st==='done');
   const rev=D.reduce((a,o)=>a+o.amt,0), fees=D.reduce((a,o)=>a+(o.fee||0),0);
   const comm=commTotal(D);
-  const pipeline=O.filter(o=>o.st==='new'||o.st==='late').reduce((a,o)=>a+o.amt,0);
+  const pipeline=O.filter(o=>o.st==='new'||o.st==='assigned'||o.st==='late').reduce((a,o)=>a+o.amt,0);
   const cashOut=D.filter(o=>o.pay==='كاش'&&!o.settled).reduce((a,o)=>a+o.amt,0);
   const cour=D.reduce((m,o)=>{const k=o.cr||'بدون مندوب';(m[k]=m[k]||{n:k,done:0,amt:0,cash:0,cashU:0,unC:0,unO:0});
     m[k].done++;m[k].amt+=o.amt;

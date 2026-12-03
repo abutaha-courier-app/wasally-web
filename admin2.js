@@ -128,7 +128,7 @@ function renderAZones(){
   const el=$('#atab-zones');
   el.innerHTML=`<div class="card"><div class="card-h"><b>سعر الشحن الثابت</b></div>
     <div style="padding:12px 14px">
-      <label class="fld"><span>سعر التوصيل (ج.م)</span><input id="shipFee" class="ltr" type="number" min="0" step="1" value="${SHIP_DEFAULT}"></label>
+      <label class="fld"><span>سعر التوصيل (ج.م)</span><input id="shipFee" class="ltr" type="number" min="0" step="1" value="${SHIP_DEFAULT==null?'':SHIP_DEFAULT}"></label>
       <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);margin:2px 0 10px">
         <input type="checkbox" id="shipAll" ${SHIP_ALL?'checked':''} style="width:auto"><span>طبّق السعر ده على كل المناطق</span></label>
       <div class="hint" style="margin:0 0 10px">السعر اللي بتحدده هنا هو اللي العميل بيشوفه في شاشة تأكيد الطلب قبل ما يأكد.</div>
@@ -138,7 +138,7 @@ function renderAZones(){
     <button class="btn" id="addZone">+ منطقة</button></div>
     <div class="tablewrap"><table class="at"><thead><tr><th>المنطقة</th><th>سعر التوصيل</th><th>عمولة المندوب</th><th>طلبات</th><th></th></tr></thead>
     <tbody>${ZONES.map((z,i)=>{const n=ORDERS.filter(o=>o.z===z.n&&o.st!=='cancel').length;
-      return `<tr><td><b>${esc(z.n)}</b></td><td><b>${z.f} ج.م</b></td><td><b>${(z.cm==null?15:z.cm)} ج.م</b></td><td>${n}</td>
+      return `<tr><td><b>${esc(z.n)}</b></td><td><b>${feeLbl(z)}</b></td><td><b>${commLbl(z.cm)}</b></td><td>${n}</td>
       <td class="acts2"><button class="mbtn" data-ze="${i}">تعديل</button><button class="mbtn danger" data-zd="${i}">حذف</button></td></tr>`;}).join('')}</tbody></table></div></div>`;
   el.querySelectorAll('[data-ze]').forEach(b=>b.onclick=()=>zoneForm(+b.dataset.ze));
   el.querySelectorAll('[data-zd]').forEach(b=>b.onclick=()=>{
@@ -161,13 +161,15 @@ function zoneForm(i){
   const z=(i!=null)?ZONES[i]:null;
   const c=openModal(`<div class="m-h"><b>${z?'تعديل منطقة':'إضافة منطقة'}</b><button class="x" onclick="closeModal()">✕</button></div>
     ${fld('اسم المنطقة',`<input id="mN" value="${z?esc(z.n):''}">`)}
-    ${fld('سعر التوصيل (ج.م)',`<input id="mF" class="ltr" type="number" min="0" step="1" value="${z?z.f:15}">`)}
-    ${fld('عمولة المندوب على التسليم (ج.م)',`<input id="mC" class="ltr" type="number" min="0" step="1" value="${z?(z.cm==null?15:z.cm):15}">`)}
+    ${fld('سعر التوصيل (ج.م)',`<input id="mF" class="ltr" type="number" min="0" step="1" value="${(z&&z.f!=null)?z.f:''}">`)}
+    ${fld('عمولة المندوب على التسليم (ج.م)',`<input id="mC" class="ltr" type="number" min="0" step="1" value="${(z&&z.cm!=null)?z.cm:''}">`)}
     <div class="err" id="mErr" hidden></div>
     <div class="m-acts"><button class="confirm" id="mSave">${z?'حفظ':'إضافة'}</button></div>`);
   c.querySelector('#mSave').onclick=()=>{
     const v=k=>c.querySelector(k).value.trim();
-    const nm=v('#mN'),f=Math.round(+v('#mF')||0),cm=Math.max(0,Math.round(+v('#mC')||0));
+    const nm=v('#mN'),fR=v('#mF'),cR=v('#mC');
+    /* فاضي = مش محدد، مش 15 */
+    const f=(fR===''?null:Math.round(+fR||0)),cm=(cR===''?null:Math.max(0,Math.round(+cR||0)));
     if(nm.length<2){const e=c.querySelector('#mErr');e.textContent='اكتب اسم المنطقة';e.hidden=false;return;}
     if(z){const old=z.n;z.n=nm;z.f=f;z.cm=cm;dbUpd('zones',{id:z.id},{name:nm,fee:f,commission:cm});
       ORDERS.forEach(o=>{if(o.z===old)o.z=nm;});dbUpd('orders',{zone:old},{zone:nm});}
@@ -181,7 +183,7 @@ function renderACouriers(){
   el.innerHTML=`<div class="card"><div class="card-h"><b>المناديب (${COURIERS.length})</b>
     <button class="btn" id="addCour">+ مندوب</button></div>
     <div class="tablewrap"><table class="at"><thead><tr><th>الاسم</th><th>الموبايل</th><th>الحالة</th><th>جاري</th><th>اتسلّم</th><th>عمولته</th><th></th></tr></thead>
-    <tbody>${pg.rows.map(c=>{const open=ORDERS.filter(o=>o.cr===c.n&&o.st==='new').length;
+    <tbody>${pg.rows.map(c=>{const open=ORDERS.filter(o=>o.cr===c.n&&(o.st==='new'||o.st==='assigned'||o.st==='onway')).length;
       const dn=ORDERS.filter(o=>o.cr===c.n&&o.st==='done').length;
       return `<tr><td><b>${esc(c.n)}</b>${courierMapBtn(c.n)}</td><td class="ltr">${esc(c.ph||'—')}</td>
       <td><button class="mbtn ${c.on?'ok2':''}" data-ct="${c.id}">${c.on?'متصل':'غير متصل'}</button></td>

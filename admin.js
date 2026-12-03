@@ -78,7 +78,7 @@ function renderADash(){
     const max=Math.max(1,...counts);
     ch.innerHTML=hours.map((h,i)=>`<div class="bar ${counts[i]===max&&max>0?'peak':''}"><b>${counts[i]}</b><i style="height:${Math.round(counts[i]/max*100)}%"></i><span>${h%12===0?12:h%12}${h<12?'ص':'م'}</span></div>`).join('');
   }
-  $('#zones').innerHTML=ZONES.map(z=>`<div class="zrow"><div><b>${esc(z.n)}</b> <span>· ${z.f} ج.م توصيل</span></div><b>${ORDERS.filter(o=>o.z===z.n&&o.st!=='cancel').length} طلب</b></div>`).join('');
+  $('#zones').innerHTML=ZONES.map(z=>`<div class="zrow"><div><b>${esc(z.n)}</b> <span>· ${feeLbl(z)} توصيل</span></div><b>${ORDERS.filter(o=>o.z===z.n&&o.st!=='cancel').length} طلب</b></div>`).join('');
   $('#liveCount').textContent=ORDERS.length+' طلب';
   const rows=ORDERS.slice(0,8);
   $('#aTable').querySelector('tbody').innerHTML=rows.length?rows.map(o=>`<tr data-oid="${esc(o.id)}" class="rlink">
@@ -107,7 +107,7 @@ function orderDrill(id){
       <div><span>الحالة</span><b>${ASTL[o.st]||o.st}</b></div>
       <div><span>المندوب</span><b>${esc(o.cr||'لم يُوزّع')}${o.cr?courierMapBtn(o.cr):''}</b></div>
       <div><span>العلامة</span><b>${esc(o.lm||'—')}</b></div>
-      <div><span>الأصناف</span><b>${(o.items&&o.items.length)?o.items.map(x=>esc(x.name)+' × '+x.q).join('<br>'):'—'}</b></div>
+      <div><span>الأصناف</span><b>${(o.items&&o.items.length)?o.items.map(x=>esc(x.name||x.n)+' × '+x.q).join('<br>'):'—'}</b></div>
       <div><span>ملاحظات</span><b>${esc(o.nt||'—')}</b></div>
       <div><span>الوقت</span><b>${o.ts?new Date(o.ts).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—'}</b></div>
     </div>`);
@@ -182,7 +182,10 @@ function assignOrder(id){
     <div class="m-acts"><button class="mbtn" id="asgNone">بدون مندوب</button><button class="mbtn" onclick="closeModal()">إلغاء</button></div>`);
   const set=async(name)=>{
     o.cr=name;
-    await dbUpd('orders',{id:String(o.id)},{courier:name});
+    /* التوزيع على مندوب = قبول الطلب، فالعميل بيشوف «تم قبول الطلب» فورًا */
+    const patch={courier:name};
+    if(name&&o.st==='new'){o.st='assigned';patch.status='assigned';}
+    await dbUpd('orders',{id:String(o.id)},patch);
     closeModal();
     toast(name?('اتوزّع على '+name):'الأوردر بقى بدون مندوب');
     await syncLoad();renderAdmin();
@@ -206,7 +209,7 @@ function orderForm(id){
     ${fld('العنوان',`<input id="mA" value="${o?esc(o.a):''}">`)}
     <div class="frow">
       ${fld('العلامة المميزة',`<input id="mLm" value="${o?esc(o.lm||''):''}" placeholder="جنب مسجد النور">`)}
-      ${fld('المنطقة',`<select id="mZ">${ZONES.map(z=>`<option value="${esc(z.n)}" data-f="${z.f}" ${o&&o.z===z.n?'selected':''}>${esc(z.n)} · ${z.f} ج.م</option>`).join('')}</select>`)}
+      ${fld('المنطقة',`<select id="mZ">${ZONES.map(z=>`<option value="${esc(z.n)}" data-f="${z.f==null?'':z.f}" ${o&&o.z===z.n?'selected':''}>${esc(z.n)} · ${feeLbl(z)}</option>`).join('')}</select>`)}
     </div>
     <div class="frow">
       ${fld('الشريك',`<select id="mR">${selOpts(RESTS.map(r=>r.n),o?o.r:null)}</select>`)}
@@ -240,7 +243,7 @@ function orderForm(id){
   function itemsSum(){return items.reduce((a,x)=>a+(x.q|0)*(x.p|0),0);}
   function renderItems(){
     listEl.innerHTML=items.length?items.map((x,i)=>`<div class="irow">
-      <span class="iname">${esc(x.name)}</span>
+      <span class="iname">${esc(x.name||x.n)}</span>
       <input class="iq ltr" type="number" min="1" step="1" value="${x.q}" data-iq="${i}">
       <span class="ip">${money((x.q|0)*(x.p|0))}</span>
       <button class="mbtn danger" data-idel="${i}">✕</button></div>`).join(''):'<div class="ihint">مفيش أصناف — تقدر تسجّل الطلب بالمبلغ بس</div>';

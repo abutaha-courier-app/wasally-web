@@ -34,11 +34,11 @@ async function restoreSession(){
 }
 const mapOrder=o=>({id:String(o.id),n:o.name,ph:o.phone,a:o.address,z:o.zone,r:o.restaurant,
   amt:o.amount|0,fee:o.fee|0,pay:o.pay,st:o.status,cr:o.courier||'',nt:o.note||'',settled:!!o.settled,
-  lm:o.landmark||'',items:Array.isArray(o.items)?o.items:[],dlvAt:o.delivered_at?Date.parse(o.delivered_at):null,
+  lm:o.landmark||'',items:Array.isArray(o.items)?o.items.map(x=>({...x,name:x.name||x.n,n:x.n||x.name})):[],dlvAt:o.delivered_at?Date.parse(o.delivered_at):null,
   ts:o.ts?new Date(o.ts).getTime():Date.now(),lat:(o.lat==null?null:+o.lat),lng:(o.lng==null?null:+o.lng),lblr:o.location_label||'',uid:o.user_id||null});
 const mapProduct=p=>({id:p.id,n:p.name,c:p.restaurant,cat:p.category,p:p.price|0,e:p.emoji,img:p.image||'',d:p.description||''});
 const mapRest=r=>({id:r.id,n:r.name,e:r.emoji,r:r.rating,t:r.type,img:r.photo||'',ph:r.phone||'',area:r.area||''});
-const mapZone=z=>({id:z.id,n:z.name,f:z.fee|0,cm:(z.commission==null?15:z.commission|0)});
+const mapZone=z=>({id:z.id,n:z.name,f:(z.fee==null?null:(z.fee|0)),cm:(z.commission==null?null:(z.commission|0))});
 const mapCourier=c=>({id:c.id,n:c.name,ph:c.phone||'',on:!!c.online,s:''});
 const mapCustomer=c=>({id:c.id,n:c.name,ph:c.phone,area:c.area||'',address:c.address||''});
 const replaceArr=(arr,rows)=>{arr.splice(0,arr.length,...rows);};
@@ -106,7 +106,7 @@ async function loadCatalog(){
     const rows=z.data||[];
     const ship=rows.find(r=>r.name==='__ship'), all=rows.find(r=>r.name==='__all');
     if(typeof SHIP_DEFAULT!=='undefined'){
-      if(ship){SHIP_DEFAULT=ship.fee|0;SHIP_ROW_ID=ship.id;}else{SHIP_ROW_ID=null;}
+      if(ship){SHIP_DEFAULT=ship.fee|0;SHIP_ROW_ID=ship.id;}else{SHIP_DEFAULT=null;SHIP_ROW_ID=null;}
       SHIP_ALL=!!all;SHIP_ALL_ROW_ID=all?all.id:null;
     }
     replaceArr(ZONES,rows.filter(r=>String(r.name||'').slice(0,2)!=='__').map(mapZone));
