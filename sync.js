@@ -7,8 +7,8 @@ try{ if(window.supabase) DB=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth
 const mapOrder=o=>({id:String(o.id),n:o.name,ph:o.phone,a:o.address,z:o.zone,r:o.restaurant,
   amt:o.amount|0,fee:o.fee|0,pay:o.pay,st:o.status,cr:o.courier||'',nt:o.note||'',settled:!!o.settled,
   ts:o.ts?new Date(o.ts).getTime():Date.now(),lat:(o.lat==null?null:+o.lat),lng:(o.lng==null?null:+o.lng),lblr:o.location_label||''});
-const mapProduct=p=>({id:p.id,n:p.name,c:p.restaurant,cat:p.category,p:p.price|0,e:p.emoji});
-const mapRest=r=>({id:r.id,n:r.name,e:r.emoji,r:r.rating,t:r.type});
+const mapProduct=p=>({id:p.id,n:p.name,c:p.restaurant,cat:p.category,p:p.price|0,e:p.emoji,img:p.image||'',d:p.description||''});
+const mapRest=r=>({id:r.id,n:r.name,e:r.emoji,r:r.rating,t:r.type,img:r.photo||'',ph:r.phone||'',area:r.area||''});
 const mapZone=z=>({id:z.id,n:z.name,f:z.fee|0});
 const mapCourier=c=>({id:c.id,n:c.name,ph:c.phone||'',on:!!c.online,s:''});
 const mapCustomer=c=>({id:c.id,n:c.name,ph:c.phone});
@@ -116,7 +116,7 @@ function dbDel(table,match){ if(!DB)return Promise.resolve({}); return DB.from(t
 const orderRow=o=>({id:String(o.id),name:o.n,phone:o.ph||'',address:o.a,zone:o.z,restaurant:o.r,
   amount:o.amt|0,fee:o.fee|0,pay:o.pay,status:o.st,courier:o.cr||'',note:o.nt||'',settled:!!o.settled,
   ts:new Date(o.ts||Date.now()).toISOString(),lat:(o.lat==null?null:+o.lat),lng:(o.lng==null?null:+o.lng),location_label:o.lblr||null});
-const productRow=p=>({name:p.n,restaurant:p.c,category:p.cat,price:p.p|0,emoji:p.e});
+const productRow=p=>({name:p.n,restaurant:p.c,category:p.cat,price:p.p|0,emoji:p.e,image:p.img||'',description:p.d||''});
 const newOrderId=()=>'W'+Date.now().toString(36).toUpperCase();
 
 /* ---- auth ---- */
