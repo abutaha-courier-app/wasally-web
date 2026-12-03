@@ -655,3 +655,6 @@ dialog.sheet button{min-height:46px}
 .ptr i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(224,169,43,.35);border-top-color:#e8b944;display:block}
 .ptr.busy i{animation:ptrspin .7s linear infinite}
 @keyframes ptrspin{to{transform:rotate(360deg)}}
+
+.chip.off{color:#8a7a5e;border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.04);cursor:pointer}
+.chip.live{cursor:pointer}

@@ -131,6 +131,7 @@ async function syncLoad(){
     await loadCatalog();
     if(ME)await loadPrivate(); else{replaceArr(ORDERS,[]);replaceArr(COURIERS,[]);replaceArr(CUSTOMERS,[]);LOCS=[];}
     SYNC_ON=true;renderAllViews();checkAlerts();
+    try{if(typeof syncOnlineWatch==='function')syncOnlineWatch();}catch(e){}
     try{if(typeof checkNewOrders==='function')checkNewOrders();}catch(e){}
     const b=$('#syncChip'); if(b){b.textContent='● مباشر · متزامن';b.classList.add('live');}
   }catch(e){ console.warn('sync load failed',e); }
@@ -285,7 +286,7 @@ function pushLoc(){
   DB.from('courier_locations').upsert({courier:ME.courier,order_id:String(SHARE.order||''),lat:p.latitude,lng:p.longitude,accuracy:p.accuracy||null,updated_at:new Date().toISOString()},{onConflict:'courier'})
     .then(r=>{if(r.error)console.warn('loc',r.error);});
 }
-function startShare(orderId){
+function startShare(orderId,quiet){
   if(!ME)return;
   SHARE.order=orderId;
   if(window.WasallyBridge&&WasallyBridge.startLocationShare){
@@ -298,6 +299,7 @@ function startShare(orderId){
       e=>{toast('اسمح بالموقع عشان العميل يتابعك');stopShare(true);},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
     SHARE.timer=setInterval(pushLoc,15000);
   };
+  if(quiet){go();return;}
   openModal(`<h3>مشاركة موقعك 📍</h3><p class="mp">وصلي هيشارك موقعك مع العميل أثناء التوصيل بس، وبيقف أول ما تسلّم الطلب.</p>
     <div class="mact"><button class="mbtn gold" id="lOk">موافق</button><button class="mbtn" id="lNo">لا</button></div>`);
   $('#lOk').onclick=()=>{closeModal();go();};$('#lNo').onclick=closeModal;
@@ -307,6 +309,53 @@ function stopShare(keepOrder){
   if(SHARE.timer){clearInterval(SHARE.timer);SHARE.timer=null;}
   if(SHARE.native){try{WasallyBridge.stopLocationShare();}catch(e){}SHARE.native=false;}
   SHARE.last=null;if(!keepOrder)SHARE.order=null;
+}
+
+/* ---- المندوب: متاح/مش متاح + لازم الموقع يكون شغال ---- */
+function myCourierRow(){
+  try{return (typeof COURIERS!=='undefined'&&COURIERS&&ME)?COURIERS.find(c=>c.name===ME.courier)||null:null;}catch(e){return null;}
+}
+function courierActiveOrder(){
+  try{return !!(ME&&ORDERS.some(o=>o.cr===ME.courier&&(o.st==='assigned'||o.st==='onway')));}catch(e){return false;}
+}
+function geoPerm(){
+  return new Promise(res=>{
+    if(!navigator.geolocation)return res('unsupported');
+    let done=false;const fin=v=>{if(!done){done=true;res(v);}};
+    try{navigator.geolocation.getCurrentPosition(()=>fin('granted'),e=>fin(e&&e.code===1?'denied':'error'),{enableHighAccuracy:true,timeout:12000,maximumAge:0});}
+    catch(e){fin('error');}
+    setTimeout(()=>fin('timeout'),14000);
+  });
+}
+function locationHelpModal(){
+  const hasBridge=!!(window.WasallyBridge&&WasallyBridge.openLocationSettings);
+  openModal(`<h3>لازم تشغّل الموقع 📍</h3><p class="mp">عشان تبقى متاح وتستقبل أوردرات لازم إذن الموقع يكون مفتوح في التطبيق. من غيره الإدارة مش هتعرف مكانك والعميل مش هيتابعك.</p>
+    <div class="mact">${hasBridge?'<button class="mbtn gold" id="goSet">افتح إعدادات الموقع</button>':''}<button class="mbtn" id="goClose">تمام</button></div>`);
+  const g=$('#goSet');if(g)g.onclick=()=>{try{WasallyBridge.openLocationSettings();}catch(e){}};
+  const c=$('#goClose');if(c)c.onclick=closeModal;
+}
+async function setOnline(want){
+  if(!DB||!ME||ME.role!=='courier')return false;
+  if(want){
+    const p=await geoPerm();
+    if(p==='denied'||p==='unsupported'){locationHelpModal();return false;}
+    if(p!=='granted'){toast('مش قادرين نقرأ موقعك دلوقتي · جرّب تاني');return false;}
+  }
+  try{const r=await DB.rpc('set_my_online',{p_online:!!want});if(r&&r.error){toast('مش قادرين نغيّر حالتك · جرّب تاني');return false;}}
+  catch(e){toast('مش قادرين نغيّر حالتك · جرّب تاني');return false;}
+  const row=myCourierRow();if(row)row.on=!!want;
+  if(want)startShare(SHARE.order||'',true);
+  else if(!courierActiveOrder())stopShare();
+  renderCourier();if(typeof renderAdmin==='function')renderAdmin();
+  toast(want?'انت متاح دلوقتي · بنبعت موقعك':'انت مش متاح · وقفنا استقبال الأوردرات');
+  return true;
+}
+function syncOnlineWatch(){
+  if(!ME||ME.role!=='courier')return;
+  const row=myCourierRow();
+  if((row&&row.on)||courierActiveOrder()){
+    if(SHARE.wid===null&&!SHARE.native)startShare(SHARE.order||'',true);
+  }else stopShare();
 }
 
 /* ---- maps (Leaflet + CARTO dark) ---- */

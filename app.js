@@ -361,6 +361,14 @@ function renderCourier(){
     ['عمولتي',money(commTotal(done)),'c']
   ].map(([l,v,c])=>`<div class="kpi ${c}"><small>${l}</small><b>${v}</b></div>`).join('');
   $('#cOpen').textContent=ORDERS.filter(o=>o.st==='new').length+' مستنيين التسليم · '+ORDERS.filter(o=>o.st!=='new').length+' متحلّين';
+  const ob=$('#kOnline');
+  if(ob){
+    const row=(typeof myCourierRow==='function')?myCourierRow():null;
+    const on=!!(row&&row.on);
+    ob.textContent=on?'● متاح':'○ مش متاح';
+    ob.className='chip '+(on?'live':'off');
+    ob.onclick=()=>{if(typeof setOnline==='function')setOnline(!on);};
+  }
   $('#cOrders').innerHTML=ORDERS.map(o=>`
     <div class="ocard is-${o.st}">
       <div class="oh"><span class="oid">أوردر رقم ${o.id}</span><span class="st ${o.st}">${STLBL[o.st]}</span></div>
