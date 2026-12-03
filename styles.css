@@ -605,3 +605,24 @@ dialog.sheet button{min-height:46px}
 .bkrow b{display:block;font-size:12.5px;color:#f0e6cf}
 .bkrow small{display:block;font-size:10.5px;color:#8a7a5e;margin-top:2px}
 .bkrow .mbtn,.bkrow a.mbtn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+
+/* ---------- شبكة المنتجات: 3 في الصف ---------- */
+.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.grid .pcard{padding:7px 7px 8px;border-radius:14px}
+.grid .thumb{height:auto;aspect-ratio:1/1;border-radius:10px;font-size:24px}
+.grid .pname{font-size:11px;line-height:1.3;margin:6px 0 1px;min-height:29px;height:29px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.grid .pcat{font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid .prow{margin-top:5px;gap:4px}
+.grid .price{font-size:11.5px;white-space:nowrap}
+.grid .add{width:24px;height:24px;font-size:14px;border-radius:7px;flex:0 0 auto}
+.grid .qbadge{top:10px;left:10px;font-size:9.5px;min-width:17px;height:17px}
+.grid .morewrap,.grid .empty{grid-column:1/-1}
+.morewrap{display:flex;justify-content:center;padding:14px 0 4px}
+@media(max-width:344px){
+  .grid{gap:7px;padding:0 12px}
+  .grid .pcard{padding:6px}
+  .grid .pname{font-size:10px;height:26px;min-height:26px}
+  .grid .price{font-size:10.5px}
+  .grid .add{width:22px;height:22px;font-size:13px}
+}
