@@ -382,7 +382,7 @@ function renderCourier(){
         <button class="no" data-st="rej" data-id="${o.id}">رفض</button></div></div></div>`).join('');
   $('#cOrders').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{
     const o=ORDERS.find(x=>x.id===b.dataset.id);if(!o)return;o.st=b.dataset.st;
-    if(typeof dbUpd==='function')dbUpd('orders',{id:String(o.id)},{status:o.st});
+    if(typeof dbUpd==='function'){const p={status:o.st};if(o.st==='done')p.delivered_at=new Date().toISOString();dbUpd('orders',{id:String(o.id)},p);}
     if(typeof startShare==='function'){
       if(o.st==='onway')startShare(o.id,true);
       else if(!ORDERS.some(x=>x.st==='onway'))stopShare();

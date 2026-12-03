@@ -195,7 +195,7 @@ async function dbUpd(table,match,patch){
 function dbDel(table,match){ if(!DB)return Promise.resolve({}); return DB.from(table).delete().match(match).then(r=>{if(r.error)fail('delete '+table,r.error);return r;}); }
 const orderRow=o=>({id:String(o.id),name:o.n,phone:o.ph||'',address:o.a,zone:o.z,restaurant:o.r,
   amount:o.amt|0,fee:o.fee|0,pay:o.pay,status:o.st,courier:o.cr||'',note:o.nt||'',settled:!!o.settled,
-  landmark:o.lm||'',items:Array.isArray(o.items)?o.items:[],delivered_at:(o.st==='done'?(o.dlvAt?new Date(o.dlvAt).toISOString():new Date().toISOString()):null),
+  landmark:o.lm||'',items:Array.isArray(o.items)?o.items.map(x=>({id:x.id,name:x.name||x.n,n:x.n||x.name,q:x.q,p:x.p})):[],delivered_at:(o.st==='done'?(o.dlvAt?new Date(o.dlvAt).toISOString():new Date().toISOString()):null),
   ts:new Date(o.ts||Date.now()).toISOString(),lat:(o.lat==null?null:+o.lat),lng:(o.lng==null?null:+o.lng),location_label:o.lblr||null});
 const productRow=p=>({name:p.n,restaurant:p.c,category:p.cat,price:p.p|0,emoji:p.e,image:p.img||'',description:p.d||''});
 const newOrderId=()=>'W'+Date.now().toString(36).toUpperCase();
@@ -332,7 +332,7 @@ async function appLogin(role,user,pw,allowSignup){
   try{const stuck=document.querySelector('#v-clogin.on,#v-klogin.on,#v-admin.on');if(stuck)show(ROLE_VIEW[me.role]);}catch(e){}
   reset();
   toast(me.role!==role?('انت داخل كـ'+(me.role==='courier'?'مندوب':(me.role==='admin'?'إدارة':'عميل'))+' · اتفتحت شاشتك')
-    :(role==='admin'?'أهلاً بيك في لوحة تحكم وصلي':(role==='courier'?'أهلاً بيك يا مندوب':'أهلاً بيك في وصلي')));
+    :(role==='admin'?'أهلاً بيك في لوحة تحكم وصلي':(role==='courier'?('أهلاً بيك يا '+((typeof ME!=='undefined'&&ME&&ME.courier)||'مندوب')):'أهلاً بيك في وصلي')));
 }
 /* بيانات العميل المحفوظة: بتتقرأ مرة عند الدخول وبتتستخدم في تعبئة فورم الطلب */
 function prefillForm(){
@@ -363,7 +363,7 @@ function renderGreet(){
     if(wt)wt.textContent=nm?('أهلاً بيك يا '+nm):'أهلاً بيك في وصلي';
     if(ws)ws.textContent='تطبيق وصلي للتوصيل';
     const kn=document.getElementById('kWhoName'),ks=document.getElementById('kWhoSub');
-    if(kn)kn.textContent=(ME&&ME.role==='courier'&&ME.courier)?('أهلاً '+ME.courier):'أهلاً بيك يا مندوب';
+    if(kn)kn.textContent=(ME&&ME.role==='courier'&&ME.courier)?('أهلاً '+ME.courier):'أهلاً بيك';
     if(ks)ks.textContent='مندوب · وصلي';
   }catch(e){}
 }
