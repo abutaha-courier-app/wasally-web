@@ -762,3 +762,8 @@ table.at,.at thead,.at tbody,.at tr,.at th,.at td{background:transparent;color:v
   border:1px dashed rgba(224,169,43,.55);color:#ffd97a;margin-bottom:10px;word-break:break-all}
 .pwdout-acts{display:flex;gap:8px;flex-wrap:wrap}
 .pwdout-acts .wa{background:#1f8f4e;color:#fff;text-decoration:none;display:inline-flex;align-items:center}
+
+/* ساعة وتاريخ حقيقيين في الهيدر — سطر صغير */
+.hclock{display:block;font-size:11px;line-height:1.4;color:#e0a92b;opacity:.92;margin-top:2px;
+  font-variant-numeric:tabular-nums;letter-spacing:.2px;white-space:nowrap}
+@media(max-width:420px){.hclock{font-size:10px}}

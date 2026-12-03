@@ -34,7 +34,7 @@ async function restoreSession(){
 }
 const mapOrder=o=>({id:String(o.id),n:o.name,ph:o.phone,a:o.address,z:o.zone,r:o.restaurant,
   amt:o.amount|0,fee:o.fee|0,pay:o.pay,st:o.status,cr:o.courier||'',nt:o.note||'',settled:!!o.settled,
-  lm:o.landmark||'',items:Array.isArray(o.items)?o.items.map(x=>({...x,name:x.name||x.n,n:x.n||x.name})):[],dlvAt:o.delivered_at?Date.parse(o.delivered_at):null,
+  crAt:o.created_at?Date.parse(o.created_at):(o.ts?Date.parse(o.ts):null),lm:o.landmark||'',items:Array.isArray(o.items)?o.items.map(x=>({...x,name:x.name||x.n,n:x.n||x.name})):[],dlvAt:o.delivered_at?Date.parse(o.delivered_at):null,
   ts:o.ts?new Date(o.ts).getTime():Date.now(),lat:(o.lat==null?null:+o.lat),lng:(o.lng==null?null:+o.lng),lblr:o.location_label||'',uid:o.user_id||null});
 const mapProduct=p=>({id:p.id,n:p.name,c:p.restaurant,cat:p.category,p:p.price|0,e:p.emoji,img:p.image||'',d:p.description||''});
 const mapRest=r=>({id:r.id,n:r.name,e:r.emoji,r:r.rating,t:r.type,img:r.photo||'',ph:r.phone||'',area:r.area||''});
@@ -196,7 +196,7 @@ function dbDel(table,match){ if(!DB)return Promise.resolve({}); return DB.from(t
 const orderRow=o=>({id:String(o.id),name:o.n,phone:o.ph||'',address:o.a,zone:o.z,restaurant:o.r,
   amount:o.amt|0,fee:o.fee|0,pay:o.pay,status:o.st,courier:o.cr||'',note:o.nt||'',settled:!!o.settled,
   landmark:o.lm||'',items:Array.isArray(o.items)?o.items.map(x=>({id:x.id,name:x.name||x.n,n:x.n||x.name,q:x.q,p:x.p})):[],delivered_at:(o.st==='done'?(o.dlvAt?new Date(o.dlvAt).toISOString():new Date().toISOString()):null),
-  ts:new Date(o.ts||Date.now()).toISOString(),lat:(o.lat==null?null:+o.lat),lng:(o.lng==null?null:+o.lng),location_label:o.lblr||null});
+  ts:new Date(o.ts||Date.now()).toISOString(),created_at:new Date(o.ts||Date.now()).toISOString(),lat:(o.lat==null?null:+o.lat),lng:(o.lng==null?null:+o.lng),location_label:o.lblr||null});
 const productRow=p=>({name:p.n,restaurant:p.c,category:p.cat,price:p.p|0,emoji:p.e,image:p.img||'',description:p.d||''});
 const newOrderId=()=>'W'+Date.now().toString(36).toUpperCase();
 

@@ -816,3 +816,14 @@ function openPwdChange(mark){
     if(ok){try{if(mark)mark();}catch(e){}try{const d=document.getElementById('pwdNote');if(d)d.remove();}catch(e){}closeModal();toast('كلمة السر اتغيّرت ✓');}
   };
 }
+
+/* ساعة وتاريخ حقيقيين تحت اسم التطبيق */
+(function(){
+  const el=document.getElementById('hClock');
+  if(!el)return;
+  const arDate=()=>{try{return new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'});}catch(e){return '';}};
+  const arTime=()=>{try{return new Date().toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});}catch(e){return '';}};
+  const paint=()=>{el.textContent=arDate()+' · '+arTime();};
+  paint();
+  setInterval(paint,1000);
+})();
