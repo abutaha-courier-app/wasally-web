@@ -667,3 +667,53 @@ document.addEventListener('click',function(ev){
   const t=ev.target&&ev.target.closest?ev.target.closest('[data-atab="orders"]'):null;
   if(t){try{clearUnread();}catch(e){}}
 },true);
+
+
+/* ===== Pull to refresh: اسحب لتحت وانت في أول الشاشة ===== */
+(function pullToRefresh(){
+  let sy=null,pull=0,active=false,busy=false,ind=null;
+  function scrollerEl(t){let e=t;while(e&&e!==document.body&&e!==document.documentElement){try{const st=getComputedStyle(e);if(/(auto|scroll)/.test(st.overflowY)&&e.scrollHeight>e.clientHeight+4)return e;}catch(_){}e=e.parentElement;}return null;}
+  function atTop(el){return el?el.scrollTop<=0:((window.scrollY||document.documentElement.scrollTop||0)<=0);}
+  function indicator(){
+    if(!ind){ind=document.createElement('div');ind.id='ptrInd';ind.className='ptr';
+      ind.innerHTML='<i></i><span>اسحب للتحديث</span>';document.body.appendChild(ind);}
+    return ind;
+  }
+  async function run(){
+    if(busy)return;busy=true;
+    const el=indicator();el.classList.add('on','busy');el.querySelector('span').textContent='جاري التحديث…';
+    try{
+      if(typeof syncLoad==='function'&&typeof ME!=='undefined'&&ME)await syncLoad();
+      else if(typeof loadCatalog==='function')await loadCatalog();
+      if(typeof renderAllViews==='function')renderAllViews();
+    }catch(e){}
+    el.querySelector('span').textContent='اتحدّث';
+    setTimeout(()=>{el.classList.remove('on','busy');busy=false;},700);
+  }
+  document.addEventListener('touchstart',e=>{
+    if(busy||e.touches.length!==1){sy=null;return;}
+    const el=scrollerEl(e.target);
+    if(!atTop(el)){sy=null;return;}
+    sy=e.touches[0].clientY;pull=0;active=true;
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(!active||sy==null||busy)return;
+    pull=e.touches[0].clientY-sy;
+    if(pull<=0)return;
+    const el=scrollerEl(e.target);
+    if(!atTop(el)){active=false;sy=null;return;}
+    if(pull>6){
+      try{e.preventDefault();}catch(_){}
+      const i=indicator();i.classList.add('on');
+      i.style.transform='translate(-50%,'+Math.min(52,pull*0.45)+'px)';
+      i.querySelector('span').textContent=pull>70?'سيب للتحديث':'اسحب للتحديث';
+    }
+  },{passive:false});
+  document.addEventListener('touchend',()=>{
+    if(!active)return;
+    active=false;sy=null;
+    const i=indicator();i.style.transform='';
+    if(pull>70)run();else i.classList.remove('on');
+    pull=0;
+  },{passive:true});
+})();

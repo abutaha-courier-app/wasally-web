@@ -644,3 +644,14 @@ dialog.sheet button{min-height:46px}
   border-radius:10px;padding:8px 11px;margin-top:10px}
 .locstale{font-size:12.5px;color:#f0d38f;background:rgba(224,169,43,.08);border:1px solid rgba(224,169,43,.28);
   border-radius:10px;padding:11px 13px;margin-top:10px;line-height:1.6}
+
+
+/* ---------- Pull to refresh ---------- */
+.ptr{position:fixed;top:6px;left:50%;transform:translate(-50%,-70px);z-index:99998;display:flex;align-items:center;gap:8px;
+  background:linear-gradient(180deg,#1b1408,#0d0a04);border:1px solid rgba(224,169,43,.45);border-radius:999px;
+  padding:7px 13px;font-size:11.5px;color:#f0d38f;opacity:0;transition:opacity .18s ease,transform .18s ease;pointer-events:none;
+  box-shadow:0 10px 24px -12px #000}
+.ptr.on{opacity:1;transform:translate(-50%,8px)}
+.ptr i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(224,169,43,.35);border-top-color:#e8b944;display:block}
+.ptr.busy i{animation:ptrspin .7s linear infinite}
+@keyframes ptrspin{to{transform:rotate(360deg)}}
