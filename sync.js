@@ -40,7 +40,7 @@ const mapProduct=p=>({id:p.id,n:p.name,c:p.restaurant,cat:p.category,p:p.price|0
 const mapRest=r=>({id:r.id,n:r.name,e:r.emoji,r:r.rating,t:r.type,img:r.photo||'',ph:r.phone||'',area:r.area||''});
 const mapZone=z=>({id:z.id,n:z.name,f:z.fee|0,cm:(z.commission==null?15:z.commission|0)});
 const mapCourier=c=>({id:c.id,n:c.name,ph:c.phone||'',on:!!c.online,s:''});
-const mapCustomer=c=>({id:c.id,n:c.name,ph:c.phone});
+const mapCustomer=c=>({id:c.id,n:c.name,ph:c.phone,area:c.area||'',address:c.address||''});
 const replaceArr=(arr,rows)=>{arr.splice(0,arr.length,...rows);};
 
 /* ---- عمولة المندوب: commOf/commTotal معرّفين في app.js (بيتحمّل قبلنا) ---- */

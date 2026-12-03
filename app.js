@@ -538,9 +538,9 @@ function myOrders(){
   if(typeof ME==='undefined'||!ME)return [];
   /* صاحب الأوردر = نفس الحساب (user_id)، أو نفس رقم الموبايل، أو رقمه متسجل في ملاحظات الأوردر */
   const ph=ME.phone||'',uid=ME.uid||'';
-  return ORDERS.filter(o=>(uid&&o.uid&&String(o.uid)===String(uid))
+  return ORDERS.filter(o=>o.st!=='done'&&((uid&&o.uid&&String(o.uid)===String(uid))
     ||(ph&&o.ph===ph)
-    ||(ph&&(o.nt||'').indexOf(ph)>=0)).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
+    ||(ph&&(o.nt||'').indexOf(ph)>=0))).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
 }
 function activeMyOrder(){
   const l=myOrders();

@@ -116,8 +116,6 @@ function orderDrill(id){
 let OQ='',OST='',OREST='',ODATE='';
 function ordFiltered(){
   return ORDERS.filter(o=>{
-    /* الأوردر المتسلّم بيخرج من القائمة النشطة تلقائياً (الصف بيفضل في الداتابيز كأرشيف) */
-    if(!OST&&o.st==='done')return false;
     if(OST&&o.st!==OST)return false;
     if(OREST&&o.r!==OREST)return false;
     if(ODATE){
@@ -136,7 +134,7 @@ function renderAOrders(){
   const el=$('#atab-orders');
   const list=ordFiltered();
   const pg=pgSlice('orders',list);
-  el.innerHTML=`<div class="card"><div class="card-h"><b>الطلبات النشطة (${list.length})</b>
+  el.innerHTML=`<div class="card"><div class="card-h"><b>كل الطلبات (${list.length})</b>
     <button class="btn" id="addOrder">+ طلب يدوي</button></div>
     <div class="ofilters">
       <input id="oQ" class="osearch" placeholder="ابحث برقم الأوردر أو اسم العميل أو التليفون" value="${esc(OQ)}">
@@ -152,7 +150,7 @@ function renderAOrders(){
       <td>${esc(o.r)}</td><td><b>${money(o.amt)}</b></td><td>${esc(o.pay)}</td>
       <td><select class="isel" data-st-sel="${esc(o.id)}">${selOpts(Object.keys(ASTL),o.st,k=>ASTL[k])}</select></td>
       <td><button class="mbtn asg ${o.cr?'ok2':''}" data-asg="${esc(o.id)}">${o.cr?('🛵 '+esc(o.cr)):'توزيع'}</button></td>
-      <td class="acts2"><button class="mbtn" data-oe="${esc(o.id)}">تعديل</button><button class="mbtn danger" data-od="${esc(o.id)}">حذف</button></td>
+      <td class="acts2"><button class="mbtn" data-oe="${esc(o.id)}">تعديل</button></td>
     </tr>`).join(''):'<tr><td colspan="8"><div class="empty">مفيش أوردرات مطابقة</div></td></tr>'}</tbody></table></div>${pager('orders',pg)}</div>`;
   const q=el.querySelector('#oQ');
   q.oninput=()=>{OQ=q.value.trim();PG.orders=1;const keep=q.selectionStart;renderAOrders();const nq=$('#oQ');nq.focus();try{nq.setSelectionRange(keep,keep);}catch(e){}};

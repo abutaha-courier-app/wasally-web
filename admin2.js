@@ -253,15 +253,17 @@ function custForm(id){
   const c=openModal(`<div class="m-h"><b>${cu?'تعديل عميل':'إضافة عميل'}</b><button class="x" onclick="closeModal()">✕</button></div>
     ${fld('الاسم',`<input id="mN" value="${cu?esc(cu.n):''}">`)}
     ${fld('الموبايل',`<input id="mPh" class="ltr" inputmode="numeric" maxlength="11" value="${cu?esc(cu.ph):''}">`)}
+    ${fld('المنطقة (بتحدد الشحن والعمولة)',`<select id="mArea"><option value="">— اختار المنطقة —</option>${selOpts(ZONES.map(z=>z.n),cu?esc(cu.area||''):'')}</select>`)}
+    ${fld('العنوان',`<input id="mAd" value="${cu?esc(cu.address||''):''}" placeholder="الشارع، رقم العمارة، الدور">`)}
     <div class="err" id="mErr" hidden></div>
     <div class="m-acts"><button class="confirm" id="mSave">${cu?'حفظ':'إضافة'}</button></div>`);
   c.querySelector('#mSave').onclick=()=>{
     const v=k=>c.querySelector(k).value.trim();
-    const nm=v('#mN'),ph=v('#mPh').replace(/\D/g,'');
-    let msg='';if(nm.length<3)msg='اكتب الاسم';else if(!/^01\d{9}$/.test(ph))msg='رقم غير صحيح';
+    const nm=v('#mN'),ph=v('#mPh').replace(/\D/g,''),ar=v('#mArea'),ad=v('#mAd');
+    let msg='';if(nm.length<3)msg='اكتب الاسم';else if(!/^01\d{9}$/.test(ph))msg='رقم غير صحيح';else if(!ar)msg='اختار المنطقة';
     if(msg){const e=c.querySelector('#mErr');e.textContent=msg;e.hidden=false;return;}
-    if(cu){cu.n=nm;cu.ph=ph;dbUpd('customers',{id:cu.id},{name:nm,phone:ph});}
-    else{CUSTOMERS.push({id:Date.now(),n:nm,ph:ph});dbIns('customers',{name:nm,phone:ph}).then(()=>syncLoad());}
+    if(cu){cu.n=nm;cu.ph=ph;cu.area=ar;cu.address=ad;dbUpd('customers',{id:cu.id},{name:nm,phone:ph,area:ar,address:ad});}
+    else{CUSTOMERS.push({id:Date.now(),n:nm,ph:ph,area:ar,address:ad});dbIns('customers',{name:nm,phone:ph,area:ar,address:ad}).then(()=>syncLoad());}
     closeModal();toast('تم');renderAdmin();
   };
 }

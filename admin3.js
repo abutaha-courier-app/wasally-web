@@ -43,7 +43,22 @@ function recon(){
 window.__recon=recon;
 function renderAMoney(){
   const F=fin(),R=recon(),el=$('#atab-money');
+  const _now=new Date();
+  const today=ORDERS.filter(o=>{try{const d=new Date(o.ts);return d.toDateString()===_now.toDateString()&&o.st!=='cancel'&&o.st!=='rej';}catch(e){return false;}});
+  const tCount=today.length;
+  const tValue=today.reduce((a,o)=>a+(o.amt||0),0);
+  const tComm=today.reduce((a,o)=>a+(typeof commOf==='function'?commOf(o):0),0);
   el.innerHTML=`
+  <div class="card"><div class="card-h"><b>إغلاق اليوم · ${_now.toLocaleDateString('ar-EG')}</b><small>أرقام النهاردة بس</small></div>
+    <div class="kpis">
+      <div class="kpi t"><small>أوردرات النهاردة</small><b>${tCount}</b></div>
+      <div class="kpi"><small>إجمالي القيمة</small><b>${money(tValue)}</b></div>
+      <div class="kpi c"><small>إجمالي العمولة</small><b>${money(tComm)}</b></div>
+    </div>
+    <div class="tablewrap"><table class="at"><thead><tr><th>المندوب</th><th>أوردرات</th><th>القيمة</th><th>العمولة</th></tr></thead><tbody>
+    ${COURIERS.map(c=>{const os=today.filter(o=>o.cr===c.n);const v=os.reduce((a,o)=>a+(o.amt||0),0);const cm=os.reduce((a,o)=>a+(typeof commOf==='function'?commOf(o):0),0);
+      return `<tr><td><b>${esc(c.n)}</b></td><td>${os.length}</td><td><b>${money(v)}</b></td><td>${money(cm)}</td></tr>`;}).join('')}
+    </tbody></table></div></div>
   <div class="kpis">
     <div class="kpi t"><small>إيراد التسليمات</small><b>${money(F.rev)}</b></div>
     <div class="kpi"><small>رسوم التوصيل المحصّلة</small><b>${money(F.fees)}</b></div>
