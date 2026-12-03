@@ -405,16 +405,22 @@ $('#closeCart').onclick=closeSheet;
 document.querySelectorAll('.roleseg .rs').forEach(b=>b.onclick=()=>show(b.dataset.go));
 {const sh=document.getElementById('sheet');sh.addEventListener('cancel',function(){closeSheet();});sh.addEventListener('click',function(e){if(e.target===sh)closeSheet();});}
 const h0=location.hash;
-const isWelcome=(!h0||h0==='#welcome');
+const isWelcome=false;
 const cartDemo=(h0==='#cart');
 const doneDemo=(h0==='#done');
 const menuDemo=(h0==='#menu');
 if(cartDemo||doneDemo){st.cart={1:1,2:1,6:1};}
 if(menuDemo){st.rest='مطعم البرنس';}
-if(!isWelcome)$('#splash').classList.add('off');
-$('#startDemo').onclick=()=>{$('#splash').classList.add('off');};
+/* رسالة ترحيب مؤقتة فوق شاشة الدخول، مش بتمنع أي تفاعل تحتها */
+(function(){
+  const w=document.getElementById('welcomeNote');
+  if(!w)return;
+  w.hidden=false;
+  requestAnimationFrame(()=>w.classList.add('on'));
+  setTimeout(()=>{w.classList.remove('on');setTimeout(()=>{w.hidden=true;},700);},5000);
+})();
 renderRestaurants();renderCats();renderProducts();renderMenuHead();renderCartBar();renderCourier();if(typeof renderAdmin==='function')renderAdmin();
-goto((isWelcome||cartDemo||doneDemo||menuDemo)?'customer':h0.slice(1));
+goto((cartDemo||doneDemo||menuDemo)?'customer':(h0?h0.slice(1):'clogin'));
 if(cartDemo||doneDemo){renderCartBar();renderProducts();openSheet();}
 if(doneDemo){st.confirmed={no:'1058',total:465,courier:'أحمد سمير',pay:'cash'};renderSheet();}
 
