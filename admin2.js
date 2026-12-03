@@ -213,16 +213,21 @@ function courForm(id){
     closeModal();toast('تم');renderAdmin();renderCourier();
   };
 }
+let CUSTQ='';
 function renderACusts(){
   const el=$('#atab-custs');
-  el.innerHTML=`<div class="card"><div class="card-h"><b>العملاء (${CUSTOMERS.length})</b>
+  const list=CUSTOMERS.filter(cu=>{const q=CUSTQ.trim();if(!q)return true;
+    return String(cu.n||'').indexOf(q)>=0||String(cu.ph||'').indexOf(q)>=0;});
+  el.innerHTML=`<div class="card"><div class="card-h"><b>العملاء (${list.length}${CUSTQ?(' من '+CUSTOMERS.length):''})</b>
     <button class="btn" id="addCust">+ عميل</button></div>
+    <div class="ofilters"><input class="osearch" id="custQ" placeholder="ابحث بالاسم أو رقم الموبايل" value="${esc(CUSTQ)}"></div>
     <div class="tablewrap"><table class="at"><thead><tr><th>الاسم</th><th>الموبايل</th><th>طلبات</th><th>إجمالي</th><th></th></tr></thead>
-    <tbody>${CUSTOMERS.map(cu=>{const os=ORDERS.filter(o=>o.ph===cu.ph&&o.st!=='cancel');
+    <tbody>${list.map(cu=>{const os=ORDERS.filter(o=>o.ph===cu.ph&&o.st!=='cancel');
       const tot=os.reduce((a,o)=>a+o.amt,0);
       return `<tr><td><b class="rlink" data-cu="${esc(cu.ph)}">${esc(cu.n)}</b></td><td class="ltr">${esc(cu.ph)}</td>
       <td>${os.length}</td><td><b>${money(tot)}</b></td>
       <td class="acts2"><button class="mbtn" data-ue="${cu.id}">تعديل</button><button class="mbtn danger" data-ud="${cu.id}">حذف</button></td></tr>`;}).join('')}</tbody></table></div></div>`;
+  {const q=$('#custQ');if(q)q.oninput=()=>{CUSTQ=q.value;const pos=q.selectionStart;renderACusts();const n=$('#custQ');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}}};}
   el.querySelectorAll('[data-cu]').forEach(b=>b.onclick=()=>{
     const ph=b.dataset.cu,cu=CUSTOMERS.find(x=>x.ph===ph);
     const os=ORDERS.filter(o=>o.ph===ph);

@@ -257,9 +257,20 @@ function renderSheet(){
       <div class="tot"><span>المنتجات</span><span>${money(subTotal())}</span></div>
       <div class="tot"><span id="feeLbl">${shipLabel(zone0)}</span><span id="feeVal">${money(fee)}</span></div>
       <div class="tot big"><span>الإجمالي</span><span id="totVal">${money(total)}</span></div>
-      <button class="confirm" id="doConfirm">تأكيد الطلب · ${st.pay==='cash'?'كاش عند الاستلام':'دفع أونلاين'}</button>`;
+      <div class="datacheck">
+        <div class="dc-h">بياناتك صحيحة؟</div>
+        <div class="dc-txt">راجع الاسم والموبايل والعنوان فوق. لو في حاجة غلط عدّلها الأول، وأي تعديل بيتحفظ في حسابك للأوردر الجاي.</div>
+        <button type="button" class="dc-ok" id="dcOk" ${st.dataOk?'hidden':''}>✅ أيوه، البيانات صحيحة</button>
+        <div class="dc-done" id="dcState" ${st.dataOk?'':'hidden'}>✅ تمام · البيانات متأكدة — تقدر تأكد الطلب</div>
+      </div>
+      <button class="confirm" id="doConfirm" ${st.dataOk?'':'disabled'}>تأكيد الطلب · ${st.pay==='cash'?'كاش عند الاستلام':'دفع أونلاين'}</button>`;
   const bind=(sel,k)=>{const el=$(sel);el.oninput=()=>{st.form[k]=el.value;const e=$('#fErr');if(e)e.hidden=true;};};
   bind('#fName','n');bind('#fPhone','ph');bind('#fAddr','ad');bind('#fNote','nt');bind('#fLm','lm');
+  {const okb=$('#dcOk'),stt=$('#dcState'),cb=$('#doConfirm');
+   const setOk=v=>{st.dataOk=v;if(okb)okb.hidden=v;if(stt)stt.hidden=!v;if(cb){cb.disabled=!v;cb.style.opacity=v?'':' .55';}};
+   if(okb)okb.onclick=()=>setOk(true);
+   ['#fName','#fPhone','#fAddr'].forEach(sel=>{const el=$(sel);if(el){const prev=el.oninput;el.oninput=()=>{prev&&prev();if(st.dataOk)setOk(false);};}});
+  }
   {const b=$('#pickLoc');if(b)b.onclick=()=>openPickMap();}
   {const b=$('#useMyPos');if(b)b.onclick=()=>{try{navigator.geolocation.getCurrentPosition(function(p){setPick(p.coords.latitude,p.coords.longitude);},function(){toast('مش قادر أجيب موقعك، دوس على الخريطة');});}catch(e){}};}
   {const b=$('#closeLoc');if(b)b.onclick=()=>{const bx=$('#locBox');if(bx)bx.hidden=true;renderSheet();};}
@@ -287,6 +298,17 @@ function renderSheet(){
       const e=$('#fErr');e.textContent='العنوان لازم 10 حروف على الأقل — اكتب الشارع ورقم العمارة والدور';e.hidden=false;
       const tgt=$('#fAddr');if(tgt)tgt.focus();return;
     }
+    if(!st.dataOk){const e=$('#fErr');e.textContent='راجع بياناتك ودوس «أيوه، البيانات صحيحة» الأول';e.hidden=false;return;}
+    /* أي تعديل في البيانات بيتحفظ في حساب العميل عشان الأوردر الجاي */
+    try{
+      if(typeof ME!=='undefined'&&ME&&ME.role==='customer'&&typeof DB!=='undefined'&&DB){
+        const pr=ME.profile||{n:'',ph:'',ad:''};
+        if((nm&&nm!==pr.n)||(ph&&ph!==pr.ph)||(ad&&ad!==pr.ad)){
+          ME.profile={n:nm||pr.n,ph:ph||pr.ph,ad:ad||pr.ad};
+          DB.rpc('upsert_my_customer',{p_name:ME.profile.n,p_phone:ME.profile.ph,p_address:ME.profile.ad}).then(()=>{}).catch(()=>{});
+        }
+      }
+    }catch(e){}
     const nmFinal=nm.length>=2?nm:((ME&&ME.name&&String(ME.name).trim().length>=2)?String(ME.name).trim():'عميل');
     const items2=cartItems(), z=ZONES[st.zone], tt=subTotal()+shipFee(z);
     let num=(typeof newOrderId==='function')?newOrderId():String(Date.now()).slice(-6);
@@ -498,7 +520,7 @@ async function logout(role){
   try{if(typeof authSignOut==='function')await authSignOut();}catch(e){}
   auth[role]=false;
   if(typeof st!=='undefined')st.confirmed=null;
-  show(role==='admin'?'admin':(role==='courier'?'klogin':'clogin'));
+  show(role==='courier'?'klogin':'clogin');
   toast('تم تسجيل الخروج');
 }
 function bindLogout(){

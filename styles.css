@@ -665,3 +665,13 @@ dialog.sheet button{min-height:46px}
 .sep{display:flex;align-items:center;gap:10px;margin:16px 0 10px;color:#7d7159;font-size:11px}
 .sep:before,.sep:after{content:'';flex:1;height:1px;background:rgba(255,255,255,.1)}
 #signupBox .confirm{margin-top:6px}
+
+/* ---------- تأكيد بيانات العميل في الشيك أوت ---------- */
+.datacheck{background:rgba(224,169,43,.06);border:1px solid rgba(224,169,43,.28);border-radius:14px;padding:12px 13px;margin:12px 0 4px}
+.dc-h{font-size:12.5px;font-weight:800;color:#f3cb5f;margin-bottom:4px}
+.dc-txt{font-size:11.5px;color:#b9ac8f;line-height:1.6;margin-bottom:9px}
+.dc-ok{width:100%;border:0;border-radius:11px;padding:11px;font-family:inherit;font-size:12.5px;font-weight:800;
+  color:#1a1204;background:linear-gradient(145deg,#ffd76a,#c9962c);cursor:pointer}
+.dc-done{font-size:12px;font-weight:700;color:#8ff0c4;background:rgba(46,204,143,.1);
+  border:1px solid rgba(46,204,143,.3);border-radius:10px;padding:9px 11px;text-align:center}
+.confirm[disabled]{opacity:.55;cursor:not-allowed}
