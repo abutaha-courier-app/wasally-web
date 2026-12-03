@@ -1,4 +1,11 @@
 const ZONES=[{n:'قها',f:15},{n:'طوخ',f:20}];
+/* عمولة المندوب لكل منطقة — مصدر واحد لكل الأرقام (لازم يكون معرّف قبل أي رسم للشاشات) */
+function commOf(o){
+  if(!o)return 0;
+  const z=ZONES.find(x=>x.n===o.z);
+  return z?(z.cm|0):15;
+}
+function commTotal(list){return (list||[]).reduce((a,o)=>a+commOf(o),0);}
 /* سعر الشحن: بيتحدد من لوحة الإدارة (جدول zones). __ship = السعر الثابت، __all = طبّقه على كل المناطق */
 var SHIP_DEFAULT=15, SHIP_ALL=false, SHIP_ROW_ID=null, SHIP_ALL_ROW_ID=null;
 function shipFee(z){ if(SHIP_ALL)return SHIP_DEFAULT; return (z&&z.f>0)?z.f:SHIP_DEFAULT; }

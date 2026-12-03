@@ -43,14 +43,7 @@ const mapCourier=c=>({id:c.id,n:c.name,ph:c.phone||'',on:!!c.online,s:''});
 const mapCustomer=c=>({id:c.id,n:c.name,ph:c.phone});
 const replaceArr=(arr,rows)=>{arr.splice(0,arr.length,...rows);};
 
-/* ---- عمولة المندوب: مصدر واحد لكل الأرقام (أدمن ومندوب) ----
-   العمولة لكل منطقة، والقيمة اللي الأدمن بيحددها في شاشة المناطق. */
-function commOf(o){
-  if(!o)return 0;
-  const z=(typeof ZONES!=='undefined')?ZONES.find(x=>x.n===o.z):null;
-  return z?(z.cm|0):0;
-}
-function commTotal(list){return (list||[]).reduce((a,o)=>a+commOf(o),0);}
+/* ---- عمولة المندوب: commOf/commTotal معرّفين في app.js (بيتحمّل قبلنا) ---- */
 STLBL.assigned='اتوزّع';STLBL.onway='في الطريق';STLBL.cancel=STLBL.cancel||'ملغي';
 if(typeof ASTL!=='undefined'){ASTL.assigned='اتوزّع';ASTL.onway='في الطريق';}
 
