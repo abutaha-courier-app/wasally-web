@@ -677,3 +677,38 @@ dialog.sheet button{min-height:46px}
 .confirm[disabled]{opacity:.55;cursor:not-allowed}
 
 td.src{font-size:12px;color:#d9c9a3;white-space:nowrap}
+
+/* ===== صفحات مرقّمة (pagination) — دارك زي باقي الأدمن ===== */
+.pager{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;
+  border:1px solid var(--line);border-radius:14px;color:var(--ink);
+  background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.015))}
+.pgnums{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pgn,.pgbtn{font-family:inherit;font-size:13px;font-weight:700;min-width:40px;height:40px;padding:0 12px;
+  border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);
+  cursor:pointer;transition:.2s;line-height:1}
+.pgn:hover,.pgbtn:hover{border-color:rgba(224,169,43,.5);background:rgba(224,169,43,.12)}
+.pgn.on{background:linear-gradient(145deg,#ffd76a,#c9962c);color:#1a1204;border-color:transparent;
+  box-shadow:0 8px 18px -10px #e0a92b}
+.pgbtn:disabled{opacity:.38;cursor:not-allowed;background:rgba(255,255,255,.03)}
+.pgdots{color:var(--mut);padding:0 2px;align-self:center;font-weight:700}
+.pginfo{color:var(--mut);font-size:12px;margin-inline-start:auto;white-space:nowrap}
+.pginfo b{color:#f3cb5f}
+@media(max-width:520px){
+  .pager{gap:6px;padding:9px 10px}
+  .pgn,.pgbtn{min-width:36px;height:36px;font-size:12.5px;padding:0 9px}
+  .pginfo{margin-inline-start:0;width:100%;text-align:center;font-size:11.5px}
+}
+
+/* ===== كل حاجة دارك: مفيش خلفية بيضاء في أي جدول/صفحة/نافذة ===== */
+html,body{background:var(--bg);color:var(--ink)}
+select,option,optgroup{background:#141008;color:var(--ink)}
+input,textarea{background:rgba(255,255,255,.045);color:var(--ink)}
+input[type=date],input[type=time]{color-scheme:dark}
+input[type=date]::-webkit-calendar-picker-indicator{filter:invert(.9) sepia(.4) saturate(3) hue-rotate(2deg)}
+::placeholder{color:#8a7a5e}
+dialog,dialog.sheet{background:#120e08;color:var(--ink)}
+#modalCard,.modal .m-card{background:#120e08;color:var(--ink)}
+table.at,.at thead,.at tbody,.at tr,.at th,.at td{background:transparent;color:var(--ink)}
+.at tbody tr:nth-child(even){background:rgba(255,255,255,.022)}
+.at tbody tr:hover{background:rgba(224,169,43,.07)}
+.tablewrap{background:transparent}

@@ -10,6 +10,48 @@ function closeModal(){$('#modal').classList.remove('on');document.body.classList
 function fld(label,inner){return `<label class="fld"><span>${label}</span>${inner}</label>`;}
 function selOpts(list,cur,label){return list.map(x=>`<option value="${esc(x)}" ${x===cur?'selected':''}>${label?label(x):esc(x)}</option>`).join('');}
 
+
+/* ===== صفحات مرقّمة موحّدة لكل جداول الأدمن ===== */
+const PG={orders:1,prods:1,rests:1,couriers:1,custs:1};
+const PG_SIZE=10;
+function pgSlice(key,list){
+  const total=list.length;
+  const pages=Math.max(1,Math.ceil(total/PG_SIZE));
+  let p=Math.round(+PG[key]||1);
+  if(p>pages)p=pages; if(p<1)p=1;
+  PG[key]=p;
+  const from=(p-1)*PG_SIZE;
+  return {rows:list.slice(from,from+PG_SIZE),pages:pages,p:p,from:from,total:total};
+}
+function pager(key,pg){
+  const total=pg.total,p=pg.p,pages=pg.pages;
+  const shown=pg.rows.length?`بيت عرض ${pg.from+1}–${pg.from+pg.rows.length} من ${total}`:`مفيش نتائج`;
+  const info=`<span class="pginfo">${shown} · صفحة <b>${p}</b> من <b>${pages}</b></span>`;
+  if(pages<=1)return `<div class="pager">${info}</div>`;
+  const nums=[];const win=1;
+  for(let i=1;i<=pages;i++){
+    if(i===1||i===pages||Math.abs(i-p)<=win)nums.push(i);
+    else if(nums[nums.length-1]!=='...')nums.push('...');
+  }
+  return `<div class="pager">
+    <button class="pgbtn" data-pg="${key}" data-p="${p-1}" ${p===1?'disabled':''}>السابق</button>
+    <div class="pgnums">${nums.map(n=>n==='...'?'<span class="pgdots">…</span>':`<button class="pgn ${n===p?'on':''}" data-pg="${key}" data-p="${n}">${n}</button>`).join('')}</div>
+    <button class="pgbtn" data-pg="${key}" data-p="${p+1}" ${p===pages?'disabled':''}>التالي</button>
+    ${info}
+  </div>`;
+}
+function bindPager(root,key,redraw){
+  root.querySelectorAll('[data-pg]').forEach(b=>{
+    b.onclick=()=>{
+      const p=+b.dataset.p;
+      if(!p||p<1)return;
+      PG[key]=p;
+      redraw();
+      try{const c=root.querySelector('.pager');if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest'});}catch(e){}
+    };
+  });
+}
+
 function renderAdmin(){
   renderADash();
   const R={orders:renderAOrders,prods:renderAProds,rests:renderARests,zones:renderAZones,
@@ -91,6 +133,7 @@ function ordFiltered(){
 function renderAOrders(){
   const el=$('#atab-orders');
   const list=ordFiltered();
+  const pg=pgSlice('orders',list);
   el.innerHTML=`<div class="card"><div class="card-h"><b>إدارة الطلبات (${list.length} من ${ORDERS.length})</b>
     <button class="btn" id="addOrder">+ طلب يدوي</button></div>
     <div class="ofilters">
@@ -101,20 +144,20 @@ function renderAOrders(){
       <button class="mbtn" id="oClear">مسح الفلاتر</button>
     </div>
     <div class="tablewrap"><table class="at"><thead><tr><th>#</th><th>العميل</th><th>الشريك</th><th>المبلغ</th><th>الدفع</th><th>الحالة</th><th>المندوب</th><th></th></tr></thead>
-    <tbody>${list.length?list.map(o=>`<tr>
+    <tbody>${pg.rows.length?pg.rows.map(o=>`<tr>
       <td class="n rlink" data-d="${esc(o.id)}">${esc(o.id)}</td>
       <td><b>${esc(o.n)}</b><br><small class="ltr">${esc(o.ph||'')}</small></td>
       <td>${esc(o.r)}</td><td><b>${money(o.amt)}</b></td><td>${esc(o.pay)}</td>
       <td><select class="isel" data-st-sel="${esc(o.id)}">${selOpts(Object.keys(ASTL),o.st,k=>ASTL[k])}</select></td>
       <td><select class="isel" data-cr-sel="${esc(o.id)}"><option value="">—</option>${selOpts(COURIERS.map(c=>c.n),o.cr)}</select></td>
       <td class="acts2"><button class="mbtn" data-oe="${esc(o.id)}">تعديل</button><button class="mbtn danger" data-od="${esc(o.id)}">حذف</button></td>
-    </tr>`).join(''):'<tr><td colspan="8"><div class="empty">مفيش أوردرات مطابقة</div></td></tr>'}</tbody></table></div></div>`;
+    </tr>`).join(''):'<tr><td colspan="8"><div class="empty">مفيش أوردرات مطابقة</div></td></tr>'}</tbody></table></div>${pager('orders',pg)}</div>`;
   const q=el.querySelector('#oQ');
-  q.oninput=()=>{OQ=q.value.trim();const keep=q.selectionStart;renderAOrders();const nq=$('#oQ');nq.focus();try{nq.setSelectionRange(keep,keep);}catch(e){}};
-  el.querySelector('#oSt').onchange=e=>{OST=e.target.value;renderAOrders();};
-  el.querySelector('#oR').onchange=e=>{OREST=e.target.value;renderAOrders();};
-  el.querySelector('#oD').onchange=e=>{ODATE=e.target.value;renderAOrders();};
-  el.querySelector('#oClear').onclick=()=>{OQ='';OST='';OREST='';ODATE='';renderAOrders();};
+  q.oninput=()=>{OQ=q.value.trim();PG.orders=1;const keep=q.selectionStart;renderAOrders();const nq=$('#oQ');nq.focus();try{nq.setSelectionRange(keep,keep);}catch(e){}};
+  el.querySelector('#oSt').onchange=e=>{OST=e.target.value;PG.orders=1;renderAOrders();};
+  el.querySelector('#oR').onchange=e=>{OREST=e.target.value;PG.orders=1;renderAOrders();};
+  el.querySelector('#oD').onchange=e=>{ODATE=e.target.value;PG.orders=1;renderAOrders();};
+  el.querySelector('#oClear').onclick=()=>{OQ='';OST='';OREST='';ODATE='';PG.orders=1;renderAOrders();};
   el.querySelectorAll('[data-st-sel]').forEach(s=>s.onchange=async()=>{
     const o=ORDERS.find(x=>String(x.id)===s.dataset.stSel);if(!o)return;
     o.st=s.value;await dbUpd('orders',{id:String(o.id)},{status:o.st});
@@ -131,6 +174,7 @@ function renderAOrders(){
       await dbDel('orders',{id:String(o.id)});
       toast('اتحذف الأوردر '+o.id);await syncLoad();renderAdmin();renderCourier();});});
   el.querySelectorAll('[data-d]').forEach(c=>c.onclick=()=>orderDrill(c.dataset.d));
+  bindPager(el,'orders',renderAOrders);
   $('#addOrder').onclick=()=>orderForm(null);
 }
 function confirmBox(msg,fn){

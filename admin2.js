@@ -5,12 +5,13 @@ function rThumb(r){return `<img class="adm-thumb" src="${esc(r.img||'')}" alt=""
 
 function renderAProds(){
   const el=$('#atab-prods');
+  const pg=pgSlice('prods',PRODUCTS);
   el.innerHTML=`<div class="card"><div class="card-h"><b>المنتجات (${PRODUCTS.length})</b>
     <button class="btn" id="addProd">+ منتج</button></div>
     <div class="tablewrap"><table class="at"><thead><tr><th></th><th>الصنف</th><th>الشريك</th><th>القسم</th><th>السعر</th><th></th></tr></thead>
-    <tbody>${PRODUCTS.map(p=>`<tr><td class="pico">${pThumb(p)}</td><td><b>${esc(p.n)}</b>${p.d?`<div class="adm-sub">${esc(p.d)}</div>`:''}</td><td>${esc(p.c)}</td><td>${esc(p.cat)}</td>
+    <tbody>${pg.rows.map(p=>`<tr><td class="pico">${pThumb(p)}</td><td><b>${esc(p.n)}</b>${p.d?`<div class="adm-sub">${esc(p.d)}</div>`:''}</td><td>${esc(p.c)}</td><td>${esc(p.cat)}</td>
       <td><b>${money(p.p)}</b></td>
-      <td class="acts2"><button class="mbtn" data-pe="${p.id}">تعديل</button><button class="mbtn danger" data-pd="${p.id}">حذف</button></td></tr>`).join('')}</tbody></table></div></div>`;
+      <td class="acts2"><button class="mbtn" data-pe="${p.id}">تعديل</button><button class="mbtn danger" data-pd="${p.id}">حذف</button></td></tr>`).join('')}</tbody></table></div>${pager('prods',pg)}</div>`;
   el.querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>prodForm(+b.dataset.pe));
   el.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{
     const p=PRODUCTS.find(x=>x.id===+b.dataset.pd); if(!p)return;
@@ -19,6 +20,7 @@ function renderAProds(){
       if(st.cart[p.id]){delete st.cart[p.id];renderProducts();renderCartBar();}
       toast('اتحذف '+p.n); await syncLoad(); renderAdmin();});
   });
+  bindPager(el,'prods',renderAProds);
   $('#addProd').onclick=()=>prodForm(null);
 }
 function prodForm(id){
@@ -57,14 +59,15 @@ function prodForm(id){
 }
 function renderARests(){
   const el=$('#atab-rests');
+  const pg=pgSlice('rests',RESTS);
   el.innerHTML=`<div class="card"><div class="card-h"><b>الشركاء (${RESTS.length})</b>
     <button class="btn" id="addRest">+ شريك</button></div>
     <div class="tablewrap"><table class="at"><thead><tr><th></th><th>الاسم</th><th>النوع</th><th>المنطقة</th><th>التليفون</th><th>الأصناف</th><th>المبيعات</th><th></th></tr></thead>
-    <tbody>${RESTS.map(r=>{const ps=PRODUCTS.filter(p=>p.c===r.n).length;
+    <tbody>${pg.rows.map(r=>{const ps=PRODUCTS.filter(p=>p.c===r.n).length;
       const sales=ORDERS.filter(o=>o.r===r.n&&o.st!=='cancel'&&o.st!=='rej').reduce((a,o)=>a+(o.amt-(o.fee||0)),0);
       return `<tr><td class="pico">${rThumb(r)}</td><td><b>${esc(r.n)}</b></td><td>${esc(r.t)}</td><td>${esc(r.area||'—')}</td><td class="ltr">${esc(r.ph||'—')}</td><td>${ps}</td>
       <td><b>${money(sales)}</b></td>
-      <td class="acts2"><button class="mbtn" data-re="${r.id}">تعديل</button><button class="mbtn danger" data-rd="${r.id}">حذف</button></td></tr>`;}).join('')}</tbody></table></div></div>`;
+      <td class="acts2"><button class="mbtn" data-re="${r.id}">تعديل</button><button class="mbtn danger" data-rd="${r.id}">حذف</button></td></tr>`;}).join('')}</tbody></table></div>${pager('rests',pg)}</div>`;
   el.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>restForm(+b.dataset.re));
   el.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{
     const r=RESTS.find(x=>x.id===+b.dataset.rd); if(!r)return;
@@ -83,6 +86,7 @@ function renderARests(){
         toast('اتحذف '+r.n+' وأصنافه');await syncLoad();renderAdmin();renderRestaurants();renderCats();renderProducts();renderCartBar();});
     };
   });
+  bindPager(el,'rests',renderARests);
   $('#addRest').onclick=()=>restForm(null);
 }
 function restForm(id){
@@ -173,15 +177,16 @@ function zoneForm(i){
 }
 function renderACouriers(){
   const el=$('#atab-couriers');
+  const pg=pgSlice('couriers',COURIERS);
   el.innerHTML=`<div class="card"><div class="card-h"><b>المناديب (${COURIERS.length})</b>
     <button class="btn" id="addCour">+ مندوب</button></div>
     <div class="tablewrap"><table class="at"><thead><tr><th>الاسم</th><th>الموبايل</th><th>الحالة</th><th>جاري</th><th>اتسلّم</th><th>عمولته</th><th></th></tr></thead>
-    <tbody>${COURIERS.map(c=>{const open=ORDERS.filter(o=>o.cr===c.n&&o.st==='new').length;
+    <tbody>${pg.rows.map(c=>{const open=ORDERS.filter(o=>o.cr===c.n&&o.st==='new').length;
       const dn=ORDERS.filter(o=>o.cr===c.n&&o.st==='done').length;
       return `<tr><td><b>${esc(c.n)}</b>${courierMapBtn(c.n)}</td><td class="ltr">${esc(c.ph||'—')}</td>
       <td><button class="mbtn ${c.on?'ok2':''}" data-ct="${c.id}">${c.on?'متصل':'غير متصل'}</button></td>
       <td>${open}</td><td>${dn}</td><td><b>${money(commTotal(ORDERS.filter(o=>o.cr===c.n&&o.st==='done')))}</b></td>
-      <td class="acts2"><button class="mbtn" data-ce="${c.id}">تعديل</button><button class="mbtn danger" data-cd="${c.id}">حذف</button></td></tr>`;}).join('')}</tbody></table></div></div>`;
+      <td class="acts2"><button class="mbtn" data-ce="${c.id}">تعديل</button><button class="mbtn danger" data-cd="${c.id}">حذف</button></td></tr>`;}).join('')}</tbody></table></div>${pager('couriers',pg)}</div>`;
   el.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{
     const c=COURIERS.find(x=>x.id===+b.dataset.ct);c.on=!c.on;
     dbUpd('couriers',{id:c.id},{online:c.on});toast(c.n+': '+(c.on?'متصل':'غير متصل'));renderAdmin();});
@@ -192,6 +197,7 @@ function renderACouriers(){
       COURIERS.splice(COURIERS.indexOf(c),1);dbDel('couriers',{id:c.id});
       ORDERS.forEach(o=>{if(o.cr===c.n)o.cr='';});dbUpd('orders',{courier:c.n},{courier:''});
       toast('اتحذف '+c.n);renderAdmin();renderCourier();});});
+  bindPager(el,'couriers',renderACouriers);
   $('#addCour').onclick=()=>courForm(null);
 }
 function courForm(id){
@@ -218,16 +224,17 @@ function renderACusts(){
   const el=$('#atab-custs');
   const list=CUSTOMERS.filter(cu=>{const q=CUSTQ.trim();if(!q)return true;
     return String(cu.n||'').indexOf(q)>=0||String(cu.ph||'').indexOf(q)>=0;});
+  const pg=pgSlice('custs',list);
   el.innerHTML=`<div class="card"><div class="card-h"><b>العملاء (${list.length}${CUSTQ?(' من '+CUSTOMERS.length):''})</b>
     <button class="btn" id="addCust">+ عميل</button></div>
     <div class="ofilters"><input class="osearch" id="custQ" placeholder="ابحث بالاسم أو رقم الموبايل" value="${esc(CUSTQ)}"></div>
     <div class="tablewrap"><table class="at"><thead><tr><th>الاسم</th><th>الموبايل</th><th>طلبات</th><th>إجمالي</th><th></th></tr></thead>
-    <tbody>${list.map(cu=>{const os=ORDERS.filter(o=>o.ph===cu.ph&&o.st!=='cancel');
+    <tbody>${pg.rows.map(cu=>{const os=ORDERS.filter(o=>o.ph===cu.ph&&o.st!=='cancel');
       const tot=os.reduce((a,o)=>a+o.amt,0);
       return `<tr><td><b class="rlink" data-cu="${esc(cu.ph)}">${esc(cu.n)}</b></td><td class="ltr">${esc(cu.ph)}</td>
       <td>${os.length}</td><td><b>${money(tot)}</b></td>
-      <td class="acts2"><button class="mbtn" data-ue="${cu.id}">تعديل</button><button class="mbtn danger" data-ud="${cu.id}">حذف</button></td></tr>`;}).join('')}</tbody></table></div></div>`;
-  {const q=$('#custQ');if(q)q.oninput=()=>{CUSTQ=q.value;const pos=q.selectionStart;renderACusts();const n=$('#custQ');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}}};}
+      <td class="acts2"><button class="mbtn" data-ue="${cu.id}">تعديل</button><button class="mbtn danger" data-ud="${cu.id}">حذف</button></td></tr>`;}).join('')}</tbody></table></div>${pager('custs',pg)}</div>`;
+  {const q=$('#custQ');if(q)q.oninput=()=>{CUSTQ=q.value;PG.custs=1;const pos=q.selectionStart;renderACusts();const n=$('#custQ');if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(e){}}};}
   el.querySelectorAll('[data-cu]').forEach(b=>b.onclick=()=>{
     const ph=b.dataset.cu,cu=CUSTOMERS.find(x=>x.ph===ph);
     const os=ORDERS.filter(o=>o.ph===ph);
@@ -238,6 +245,7 @@ function renderACusts(){
     const cu=CUSTOMERS.find(x=>x.id===+b.dataset.ud);
     confirmBox(`حذف العميل "${esc(cu.n)}" من السجلات؟ (طلباته تفضل)`,()=>{
       CUSTOMERS.splice(CUSTOMERS.indexOf(cu),1);dbDel('customers',{id:cu.id});toast('اتحذف');renderAdmin();});});
+  bindPager(el,'custs',renderACusts);
   $('#addCust').onclick=()=>custForm(null);
 }
 function custForm(id){
