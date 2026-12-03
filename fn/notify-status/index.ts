@@ -4,7 +4,20 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const SECRET = "9dac1ef8ea00db4c7e8105c7a2f49cf6f79f93a078da787e";
 const SA = JSON.parse(Deno.env.get("FCM_SERVICE_ACCOUNT") || "{}");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const KEYPICK = (() => {
+  try {
+    const arr = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "[]");
+    const list = Array.isArray(arr) ? arr : [];
+    const pick = list.find((x: any) => String(x?.name || "").toLowerCase() === "wasally_rotated")
+      || list.find((x: any) => x?.api_key || x?.key);
+    const v = pick && (pick.api_key || pick.key);
+    if (v) return { key: String(v), src: "secret:" + String(pick.name || "?") };
+  } catch (_) { /* fall through */ }
+  const envKey = Deno.env.get("WASALLY_SERVICE_KEY");
+  if (envKey) return { key: envKey, src: "env:WASALLY_SERVICE_KEY" };
+  return { key: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, src: "legacy" };
+})();
+const SERVICE_KEY = KEYPICK.key;
 
 function b64u(b: Uint8Array) {
   let s = "";
@@ -90,7 +103,7 @@ Deno.serve(async (req) => {
       if (t.role !== "customer") continue;
       try { const s = await push(t.token, title, body, String(rec.id)); if (s < 300) sent++; } catch (_) {}
     }
-    return new Response(JSON.stringify({ ok: true, sent, status }), { headers: { "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ ok: true, sent, status, keySrc: KEYPICK.src }), { headers: { "Content-Type": "application/json" } });
   } catch (e) {
     return new Response(JSON.stringify({ error: String(e) }), { status: 500 });
   }

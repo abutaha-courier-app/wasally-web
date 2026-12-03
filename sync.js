@@ -218,7 +218,7 @@ async function afterLogin(){
   try{subscribe();}catch(e){console.warn('subscribe',e);}
   try{bridgeAuth();}catch(e){}
   try{renderAllViews();}catch(e){console.warn('renderAllViews',e);}
-  if(ME.role==='customer'){try{await loadMyProfile();}catch(e){}}
+  if(ME.role==='customer'){try{if(typeof st!=='undefined'&&st.form)st.form={n:'',ph:'',ad:'',nt:''};}catch(e){}try{await loadMyProfile();}catch(e){}try{var sh=document.getElementById('sheet');if(sh&&sh.classList.contains('on'))renderSheet();}catch(e){}}
   if(typeof watchMyOrders==='function')watchMyOrders();
   if(ME.role!=='customer')setTimeout(askNotif,1200);
 }
@@ -275,10 +275,11 @@ async function appLogin(role,user,pw,allowSignup){
 function prefillForm(){
   try{
     if(typeof st==='undefined'||!st.form||!ME||!ME.profile)return;
+    /* بيانات الحساب هي الأصل: بتتحط في الفورم كل مرة بعد الدخول، مش بس لو الفورم فاضي */
     const p=ME.profile;
-    if(!st.form.n&&p.n)st.form.n=p.n;
-    if(!st.form.ph&&p.ph)st.form.ph=p.ph;
-    if(!st.form.ad&&p.ad)st.form.ad=p.ad;
+    st.form.n=p.n||'';
+    st.form.ph=p.ph||'';
+    st.form.ad=p.ad||'';
   }catch(e){}
 }
 async function loadMyProfile(){
@@ -338,6 +339,7 @@ async function authSignOut(){
   try{localStorage.removeItem(SESS_KEY);}catch(e){}
   try{Object.keys(localStorage).filter(k=>k.startsWith('sb-')&&k.indexOf('-auth-token')>=0).forEach(k=>localStorage.removeItem(k));}catch(e){}
   try{sessionStorage.clear();}catch(e){}
+  try{if(typeof st!=='undefined'&&st.form){st.form={n:'',ph:'',ad:'',nt:''};st.confirmed=null;}}catch(e){}
   ME=null;SEEN=null;Object.keys(auth).forEach(k=>auth[k]=false);
   replaceArr(ORDERS,[]);replaceArr(COURIERS,[]);replaceArr(CUSTOMERS,[]);LOCS=[];
   try{renderAllViews();}catch(e){}
@@ -478,7 +480,7 @@ function renderAMap(){
       try{await syncLoad();}catch(e){}
       try{subscribe();}catch(e){}
       try{bridgeAuth();}catch(e){}
-      try{if(ME.role==='customer')await loadMyProfile();}catch(e){}
+      try{if(ME.role==='customer'){try{if(typeof st!=='undefined'&&st.form)st.form={n:'',ph:'',ad:'',nt:''};}catch(e){}await loadMyProfile();try{var sh2=document.getElementById('sheet');if(sh2&&sh2.classList.contains('on'))renderSheet();}catch(e){}}}catch(e){}
       /* مهم: أي صفحة بتتفتح والدخول شغال لازم تفتح على شاشة صاحب الحساب،
          مش على شاشة دخول ولا على شاشة دور تاني */
       try{
