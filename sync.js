@@ -224,7 +224,7 @@ async function saveFcmToken(token){
     if(!ME){try{localStorage.removeItem('w_fcm');}catch(e){}return;}
     /* صف واحد لكل جهاز: نشيل أي صف تاني بنفس التوكن، وبعدين نحدّث صف الحساب */
     await DB.from('device_tokens').delete().eq('token',token).neq('owner',ME.email);
-    await DB.from('device_tokens').upsert({role:ME.role,owner:ME.email,token:token},{onConflict:'role,owner'});
+    await DB.from('device_tokens').upsert({role:ME.role,owner:ME.email,token:token,active:true},{onConflict:'role,owner'});
     try{localStorage.setItem('w_fcm_owner',ME.email);localStorage.removeItem('w_fcm');}catch(e){}
   }catch(e){console.warn('fcm save',e);}
 }
@@ -232,8 +232,8 @@ async function clearFcmToken(){
   try{
     const tok=localStorage.getItem('w_fcm_owner')||localStorage.getItem('w_fcm')||'';
     const owner=(ME&&ME.email)||'';
-    if(DB&&owner)await DB.from('device_tokens').delete().eq('owner',owner);
-    if(DB&&tok)await DB.from('device_tokens').delete().eq('token',tok);
+    /* مفيش مسح: بنعلّم الصف إنه مش نشط بس */
+    if(DB&&owner)await DB.from('device_tokens').update({active:false}).eq('owner',owner);
     try{localStorage.removeItem('w_fcm_owner');localStorage.removeItem('w_fcm');}catch(e){}
   }catch(e){console.warn('fcm clear',e);}
 }
