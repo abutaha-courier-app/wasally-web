@@ -1,86 +1,123 @@
 /* ===== admin: products, partners, zones, couriers, customers ===== */
 const EMOJIS=['🍢','🍖','🍗','🥟','🥩','🌭','🫓','🍛','🍝','🥣','🥗','🍮','🍕','🧀','☕','🥛','🥤','🍰','🥐','🍅','🍌','💧','🥚','🍚','🫒','🫖','🧂','🥔','💊','🧴','😷','🏪','🍽️'];
+function pThumb(p){return `<img class="adm-thumb" src="${esc(p.img||'')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;}
+function rThumb(r){return `<img class="adm-thumb" src="${esc(r.img||'')}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;}
+
 function renderAProds(){
   const el=$('#atab-prods');
   el.innerHTML=`<div class="card"><div class="card-h"><b>المنتجات (${PRODUCTS.length})</b>
     <button class="btn" id="addProd">+ منتج</button></div>
-    <div class="tablewrap"><table class="at"><thead><tr><th></th><th>الصنف</th><th>المتجر</th><th>القسم</th><th>السعر</th><th></th></tr></thead>
-    <tbody>${PRODUCTS.map(p=>`<tr><td class="pico">${p.e}</td><td><b>${esc(p.n)}</b></td><td>${esc(p.c)}</td><td>${esc(p.cat)}</td>
+    <div class="tablewrap"><table class="at"><thead><tr><th></th><th>الصنف</th><th>الشريك</th><th>القسم</th><th>السعر</th><th></th></tr></thead>
+    <tbody>${PRODUCTS.map(p=>`<tr><td class="pico">${pThumb(p)}</td><td><b>${esc(p.n)}</b>${p.d?`<div class="adm-sub">${esc(p.d)}</div>`:''}</td><td>${esc(p.c)}</td><td>${esc(p.cat)}</td>
       <td><b>${money(p.p)}</b></td>
       <td class="acts2"><button class="mbtn" data-pe="${p.id}">تعديل</button><button class="mbtn danger" data-pd="${p.id}">حذف</button></td></tr>`).join('')}</tbody></table></div></div>`;
   el.querySelectorAll('[data-pe]').forEach(b=>b.onclick=()=>prodForm(+b.dataset.pe));
   el.querySelectorAll('[data-pd]').forEach(b=>b.onclick=()=>{
-    const p=PRODUCTS.find(x=>x.id===+b.dataset.pd);
-    confirmBox(`حذف "${esc(p.n)}" نهائياً؟`,()=>{PRODUCTS.splice(PRODUCTS.indexOf(p),1);dbDel('products',{id:p.id});
+    const p=PRODUCTS.find(x=>x.id===+b.dataset.pd); if(!p)return;
+    confirmBox(`حذف الصنف "${esc(p.n)}" نهائياً؟ مش هينفع نرجّعه.`,async()=>{
+      await dbDel('products',{id:p.id});
       if(st.cart[p.id]){delete st.cart[p.id];renderProducts();renderCartBar();}
-      toast('اتحذف '+p.n);renderAdmin();renderCats();renderProducts();});});
+      toast('اتحذف '+p.n); await syncLoad(); renderAdmin();});
+  });
   $('#addProd').onclick=()=>prodForm(null);
 }
 function prodForm(id){
   const p=id?PRODUCTS.find(x=>x.id===id):null;
   const c=openModal(`<div class="m-h"><b>${p?'تعديل صنف':'إضافة صنف'}</b><button class="x" onclick="closeModal()">✕</button></div>
-    ${fld('اسم الصنف',`<input id="mN" value="${p?esc(p.n):''}">`)}
+    ${fld('اسم الصنف',`<input id="mN" value="${p?esc(p.n):''}" placeholder="كباب مشوي (نص كيلو)">`)}
+    ${fld('الوصف',`<textarea id="mD" rows="2" placeholder="لحمة بلدي على الفحم مع بقدونس">${p?esc(p.d||''):''}</textarea>`)}
     <div class="frow">
-      ${fld('المتجر',`<select id="mR">${selOpts(RESTS.map(r=>r.n),p?p.c:null)}</select>`)}
+      ${fld('الشريك',`<select id="mR">${selOpts(RESTS.map(r=>r.n),p?p.c:null)}</select>`)}
       ${fld('القسم',`<input id="mCat" value="${p?esc(p.cat):''}" placeholder="مشويات، كشري...">`)}
     </div>
     <div class="frow">
       ${fld('السعر (ج.م)',`<input id="mP" class="ltr" type="number" min="1" step="1" value="${p?p.p:''}">`)}
       ${fld('الأيقونة',`<select id="mE">${selOpts(EMOJIS,p?p.e:'🍽️')}</select>`)}
     </div>
+    ${fld('الصورة (مسار داخلي أو رابط)',`<input id="mImg" class="ltr" value="${p?esc(p.img||''):''}" placeholder="img/p/01.jpg">`)}
+    <div class="imgprev"><img id="mPrev" src="${p?esc(p.img||''):''}" alt=""></div>
     <div class="err" id="mErr" hidden></div>
     <div class="m-acts"><button class="confirm" id="mSave">${p?'حفظ':'إضافة'}</button></div>`);
-  c.querySelector('#mSave').onclick=()=>{
+  const prev=c.querySelector('#mPrev'),imgIn=c.querySelector('#mImg');
+  const upPrev=()=>{prev.src=imgIn.value.trim();prev.style.display=imgIn.value.trim()?'block':'none';};
+  imgIn.oninput=upPrev;upPrev();
+  c.querySelector('#mSave').onclick=async()=>{
     const v=k=>c.querySelector(k).value.trim();
     const nm=v('#mN'),pr=Math.round(+v('#mP')||0);
     let msg='';if(nm.length<2)msg='اكتب اسم الصنف';else if(pr<=0)msg='اكتب سعر صحيح';
     if(msg){const e=c.querySelector('#mErr');e.textContent=msg;e.hidden=false;return;}
-    const vals={n:nm,c:v('#mR'),cat:v('#mCat')||'عام',p:pr,e:v('#mE')};
-    if(p){Object.assign(p,vals);dbUpd('products',{id:p.id},{name:p.n,restaurant:p.c,category:p.cat,price:p.p,emoji:p.e});}
-    else{const np={id:Date.now(),...vals};PRODUCTS.push(np);
-      dbIns('products',productRow(np)).then(()=>syncLoad());}
-    closeModal();toast(p?'تم الحفظ':'اتضاف الصنف');renderAdmin();renderCats();renderProducts();
+    const vals={n:nm,d:v('#mD'),c:v('#mR'),cat:v('#mCat')||'عام',p:pr,e:v('#mE'),img:v('#mImg')};
+    if(p){Object.assign(p,vals);
+      await dbUpd('products',{id:p.id},{name:p.n,restaurant:p.c,category:p.cat,price:p.p,emoji:p.e,image:p.img,description:p.d});}
+    else{PRODUCTS.push({id:Date.now(),...vals});
+      await dbIns('products',productRow(vals));}
+    closeModal();toast(p?'تم الحفظ':'اتضاف الصنف');
+    await syncLoad();renderAdmin();renderCats();renderProducts();
   };
 }
 function renderARests(){
   const el=$('#atab-rests');
   el.innerHTML=`<div class="card"><div class="card-h"><b>الشركاء (${RESTS.length})</b>
     <button class="btn" id="addRest">+ شريك</button></div>
-    <div class="tablewrap"><table class="at"><thead><tr><th></th><th>الاسم</th><th>النوع</th><th>التقييم</th><th>الأصناف</th><th>المبيعات</th><th></th></tr></thead>
+    <div class="tablewrap"><table class="at"><thead><tr><th></th><th>الاسم</th><th>النوع</th><th>المنطقة</th><th>التليفون</th><th>الأصناف</th><th>المبيعات</th><th></th></tr></thead>
     <tbody>${RESTS.map(r=>{const ps=PRODUCTS.filter(p=>p.c===r.n).length;
       const sales=ORDERS.filter(o=>o.r===r.n&&o.st!=='cancel'&&o.st!=='rej').reduce((a,o)=>a+(o.amt-(o.fee||0)),0);
-      return `<tr><td class="pico">${r.e}</td><td><b>${esc(r.n)}</b></td><td>${esc(r.t)}</td><td>★ ${esc(r.r)}</td><td>${ps}</td>
+      return `<tr><td class="pico">${rThumb(r)}</td><td><b>${esc(r.n)}</b></td><td>${esc(r.t)}</td><td>${esc(r.area||'—')}</td><td class="ltr">${esc(r.ph||'—')}</td><td>${ps}</td>
       <td><b>${money(sales)}</b></td>
       <td class="acts2"><button class="mbtn" data-re="${r.id}">تعديل</button><button class="mbtn danger" data-rd="${r.id}">حذف</button></td></tr>`;}).join('')}</tbody></table></div></div>`;
   el.querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>restForm(+b.dataset.re));
   el.querySelectorAll('[data-rd]').forEach(b=>b.onclick=()=>{
-    const r=RESTS.find(x=>x.id===+b.dataset.rd);
+    const r=RESTS.find(x=>x.id===+b.dataset.rd); if(!r)return;
     const ps=PRODUCTS.filter(p=>p.c===r.n).length;
-    if(ps){toast('امسح أصناف '+r.n+' الأول ('+ps+' صنف)');return;}
-    confirmBox(`حذف الشريك "${esc(r.n)}"؟`,()=>{RESTS.splice(RESTS.indexOf(r),1);dbDel('restaurants',{id:r.id});
-      toast('اتحذف '+r.n);renderAdmin();renderRestaurants();});});
+    if(!ps){confirmBox(`حذف الشريك "${esc(r.n)}" نهائياً؟`,async()=>{
+      await dbDel('restaurants',{id:r.id});toast('اتحذف '+r.n);await syncLoad();renderAdmin();});return;}
+    const c=openModal(`<div class="m-h"><b>الشريك عنده ${ps} صنف</b><button class="x" onclick="closeModal()">✕</button></div>
+      <p class="mp">مش هينفع نحذف "${esc(r.n)}" وفيه ${ps} صنف مربوطين بيه. تقدر تحذف الأصناف الأول، أو تحذف الشريك وأصنافه مع بعض.</p>
+      <div class="m-acts"><button class="mbtn danger" id="delAll">احذف الشريك وأصنافه (${ps})</button><button class="mbtn" onclick="closeModal()">إلغاء</button></div>`);
+    c.querySelector('#delAll').onclick=()=>{closeModal();
+      confirmBox(`تأكيد أخير: حذف "${esc(r.n)}" و${ps} صنف بتوعه نهائياً؟`,async()=>{
+        await dbDel('products',{restaurant:r.n});
+        await dbDel('restaurants',{id:r.id});
+        Object.keys(st.cart).forEach(k=>{const p=PRODUCTS.find(x=>x.id==k);if(p&&p.c===r.n)delete st.cart[k];});
+        if(st.rest===r.n)st.rest=null;
+        toast('اتحذف '+r.n+' وأصنافه');await syncLoad();renderAdmin();renderRestaurants();renderCats();renderProducts();renderCartBar();});
+    };
+  });
   $('#addRest').onclick=()=>restForm(null);
 }
 function restForm(id){
   const r=id?RESTS.find(x=>x.id===id):null;
   const c=openModal(`<div class="m-h"><b>${r?'تعديل شريك':'إضافة شريك'}</b><button class="x" onclick="closeModal()">✕</button></div>
-    ${fld('الاسم',`<input id="mN" value="${r?esc(r.n):''}">`)}
+    ${fld('الاسم',`<input id="mN" value="${r?esc(r.n):''}" placeholder="مطعم البرنس">`)}
     <div class="frow">
-      ${fld('النوع',`<input id="mT" value="${r?esc(r.t):''}" placeholder="مشويات، كافيه...">`)}
+      ${fld('النوع',`<input id="mT" value="${r?esc(r.t):''}" placeholder="مطاعم، كافيه...">`)}
       ${fld('التقييم',`<input id="mRt" class="ltr" value="${r?esc(r.r):'4.5'}">`)}
     </div>
-    ${fld('الأيقونة',`<select id="mE">${selOpts(['🍗','🍛','🍕','☕','🛒','💊','🏪','🍔','🧁','🐟'],r?r.e:'🏪')}</select>`)}
+    <div class="frow">
+      ${fld('التليفون',`<input id="mPh" class="ltr" value="${r?esc(r.ph||''):''}" placeholder="01000000000">`)}
+      ${fld('المنطقة',`<input id="mArea" value="${r?esc(r.area||''):''}" placeholder="المنصورة">`)}
+    </div>
+    <div class="frow">
+      ${fld('الأيقونة',`<select id="mE">${selOpts(['🍗','🍛','🍕','☕','🛒','💊','🏪','🍔','🧁','🐟','🧺','🥤','🥙'],r?r.e:'🏪')}</select>`)}
+      ${fld('الصورة/اللوجو',`<input id="mImg" class="ltr" value="${r?esc(r.img||''):''}" placeholder="img/s/1.jpg">`)}
+    </div>
+    <div class="imgprev"><img id="mPrev" src="${r?esc(r.img||''):''}" alt=""></div>
     <div class="err" id="mErr" hidden></div>
     <div class="m-acts"><button class="confirm" id="mSave">${r?'حفظ':'إضافة'}</button></div>`);
-  c.querySelector('#mSave').onclick=()=>{
+  const prev=c.querySelector('#mPrev'),imgIn=c.querySelector('#mImg');
+  const upPrev=()=>{prev.src=imgIn.value.trim();prev.style.display=imgIn.value.trim()?'block':'none';};
+  imgIn.oninput=upPrev;upPrev();
+  c.querySelector('#mSave').onclick=async()=>{
     const v=k=>c.querySelector(k).value.trim();
     if(v('#mN').length<2){const e=c.querySelector('#mErr');e.textContent='اكتب الاسم';e.hidden=false;return;}
-    const vals={n:v('#mN'),t:v('#mT'),r:v('#mRt')||'4.5',e:v('#mE')};
+    const vals={n:v('#mN'),t:v('#mT')||'مطاعم',r:v('#mRt')||'4.5',e:v('#mE'),ph:v('#mPh'),area:v('#mArea'),img:v('#mImg')};
     if(r){const old=r.n;Object.assign(r,vals);
-      if(old!==r.n){PRODUCTS.forEach(p=>{if(p.c===old)p.c=r.n;});dbUpd('products',{restaurant:old},{restaurant:r.n});}
-      dbUpd('restaurants',{id:r.id},{name:r.n,emoji:r.e,rating:r.r,type:r.t});}
-    else{const nr={id:Date.now(),...vals};RESTS.push(nr);dbIns('restaurants',{name:nr.n,emoji:nr.e,rating:nr.r,type:nr.t}).then(()=>syncLoad());}
-    closeModal();toast('تم');renderAdmin();renderRestaurants();renderCats();renderProducts();
+      if(old!==r.n){PRODUCTS.forEach(p=>{if(p.c===old)p.c=r.n;});await dbUpd('products',{restaurant:old},{restaurant:r.n});}
+      await dbUpd('restaurants',{id:r.id},{name:r.n,emoji:r.e,rating:r.r,type:r.t,phone:r.ph,area:r.area,photo:r.img});}
+    else{RESTS.push({id:Date.now(),...vals});
+      await dbIns('restaurants',{name:vals.n,emoji:vals.e,rating:vals.r,type:vals.t,phone:vals.ph,area:vals.area,photo:vals.img});}
+    closeModal();toast(r?'تم الحفظ':'اتضاف الشريك');
+    await syncLoad();renderAdmin();renderRestaurants();renderCats();renderProducts();
   };
 }
 function renderAZones(){
