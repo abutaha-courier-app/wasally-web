@@ -91,6 +91,7 @@ function renderAllViews(){
   }
   renderCartBar();
   if(typeof renderCourier==='function')renderCourier();
+  try{renderGreet();}catch(e){}
   const adminOn=document.querySelector('#v-admin.on');
   if(typeof renderAdmin==='function'&&adminOn&&so!==_sigO){renderAdmin();}
   _sigO=so;
@@ -316,18 +317,54 @@ function prefillForm(){
     st.form.ad=p.ad||'';
   }catch(e){}
 }
+/* ---- ترحيب باسم العميل الحقيقي من حسابه؛ لو مفيش اسم: ترحيب محايد من غير أي اسم ---- */
+function custName(){
+  try{
+    if(!ME||ME.role!=='customer')return '';
+    const n=ME.profile&&String(ME.profile.n||'').trim();
+    return (n&&n.length>=2)?n:'';
+  }catch(e){return '';}
+}
+function renderGreet(){
+  try{
+    const nm=custName();
+    const t=document.getElementById('custHiName'),s=document.getElementById('custHiSub');
+    if(t)t.textContent=nm?('أهلاً بيك يا '+nm):'أهلاً بيك في وصلي';
+    if(s)s.textContent=nm?'اطلب اللي تحبه ويوصلك':'اطلب من مطاعم ومنتجات وصلي';
+    const wt=document.getElementById('wnTitle'),ws=document.getElementById('wnSub');
+    if(wt)wt.textContent=nm?('أهلاً بيك يا '+nm):'أهلاً بيك في وصلي';
+    if(ws)ws.textContent='تطبيق وصلي للتوصيل';
+    const kn=document.getElementById('kWhoName'),ks=document.getElementById('kWhoSub');
+    if(kn)kn.textContent=(ME&&ME.role==='courier'&&ME.courier)?('أهلاً '+ME.courier):'أهلاً بيك يا مندوب';
+    if(ks)ks.textContent='مندوب · وصلي';
+  }catch(e){}
+}
 async function loadMyProfile(){
   if(!DB||!ME||ME.role!=='customer')return null;
+  const myPh=String(ME.phone||'').replace(/\D/g,'');
+  const take=c=>{
+    if(!c)return false;
+    ME.profile={n:c.name||'',ph:c.phone||'',ad:c.address||''};
+    prefillForm();renderGreet();
+    return true;
+  };
+  /* 1) الصف بتاع الحساب نفسه — بالـ user_id */
   try{
-    const r=await DB.from('customers').select('name,phone,address').limit(1);
-    if(r&&!r.error&&r.data&&r.data.length){
-      const c=r.data[0];
-      ME.profile={n:c.name||'',ph:c.phone||'',ad:c.address||''};
-      prefillForm();
-      return ME.profile;
+    if(ME.uid){
+      const r=await DB.from('customers').select('name,phone,address').eq('user_id',ME.uid).limit(1);
+      if(r&&!r.error&&r.data&&r.data.length&&take(r.data[0]))return ME.profile;
     }
   }catch(e){}
-  return null;
+  /* 2) بالرقم بتاع الحساب */
+  try{
+    if(myPh.length>=10){
+      const r=await DB.from('customers').select('name,phone,address').eq('phone',myPh).limit(1);
+      if(r&&!r.error&&r.data&&r.data.length&&take(r.data[0]))return ME.profile;
+    }
+  }catch(e){}
+  /* مفيش اسم متأكد منه → الترحيب المحايد، من غير أي اسم مخترع */
+  try{if(ME.profile&&ME.profile.n){renderGreet();}}catch(e){}
+  return ME.profile||null;
 }
 /* إنشاء حساب عميل جديد: اسم + اسم مستخدم (موبايل أو إيميل) + كلمة سر */
 async function appSignup(user,pw,name,phone,address){
@@ -352,10 +389,10 @@ async function appSignup(user,pw,name,phone,address){
   try{saveSess(sg.data.session);}catch(e){}
   const phv=String(phone||'').replace(/\D/g,'')||(isPhone?ph:'');
   try{await DB.rpc('upsert_my_customer',{p_name:name||'',p_phone:phv,p_address:String(address||'')});}catch(e){}
-  try{ME.profile={n:name||'',ph:phv,ad:String(address||'')};prefillForm();}catch(e){}
+  try{ME.profile={n:name||'',ph:phv,ad:String(address||'')};prefillForm();renderGreet();}catch(e){}
   try{await afterLogin();}catch(e){console.warn('afterLogin',e);}
   try{const stuck=document.querySelector('#v-clogin.on');if(stuck)show(ROLE_VIEW[me.role]);}catch(e){}
-  toast('أهلاً بيك في وصلي يا '+(name||''));
+  toast(name?('أهلاً بيك في وصلي يا '+name):'أهلاً بيك في وصلي');
   return {ok:true};
 }
 async function authSignOut(){

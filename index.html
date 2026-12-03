@@ -17,14 +17,14 @@ if('serviceWorker' in navigator){addEventListener('load',function(){try{navigato
 </script>
 <script>window.__errs=[];addEventListener('error',function(e){try{window.__errs.push((e.message||'')+' @'+String(e.filename||'').split('/').pop()+':'+e.lineno)}catch(_){}});addEventListener('unhandledrejection',function(e){try{window.__errs.push('promise: '+((e.reason&&e.reason.message)||e.reason))}catch(_){}});</script>
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="styles.v6.css?v=1796313000">
+<link rel="stylesheet" href="styles.v7.css?v=1796314000">
 <link rel="stylesheet" href="vendor/leaflet.css">
 </head>
 <body>
 <div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>
 <div class="welcome-note" id="welcomeNote" hidden>
-  <b>هذا التطبيق تحت الإنشاء للتجربة شركة (وصلي)</b>
-  <span>إدارة/ أ يوسف</span>
+  <b id="wnTitle">أهلاً بيك في وصلي</b>
+  <span id="wnSub">تطبيق وصلي للتوصيل</span>
 </div>
 
 <header class="top">
@@ -100,6 +100,7 @@ if('serviceWorker' in navigator){addEventListener('load',function(){try{navigato
             <button class="loc lo" id="cLogout" title="تسجيل الخروج">خروج ⎋</button>
             <button class="loc" id="locBtn">📍 <span id="locName">قها</span> ▾</button>
           </div>
+          <div class="hi" id="custHi"><b id="custHiName">أهلاً بيك في وصلي</b><small id="custHiSub">اطلب اللي تحبه ويوصلك</small></div>
           <div class="trackcard" id="trackCard" hidden><div class="tc-h"><b>📍 تتبّع طلبك</b><span id="trackSt"></span></div><div id="trackMap"></div><div class="tc-n" id="trackNote"></div></div>
           <div class="search"><span>🔍</span><input id="q" placeholder="بتدور على إيه النهاردة؟"></div>
           <div class="cats" id="cats"></div>
@@ -157,7 +158,7 @@ if('serviceWorker' in navigator){addEventListener('load',function(){try{navigato
   <!-- ===== COURIER ===== -->
   <section class="view" id="v-courier">
     <div class="crow">
-      <div class="who"><span class="avatar">أ</span><div><b>أهلاً أحمد</b><small>مندوب · فرع قها</small></div></div>
+      <div class="who"><span class="avatar">م</span><div><b id="kWhoName">أهلاً بيك يا مندوب</b><small id="kWhoSub">مندوب · وصلي</small></div></div>
       <button class="chip live" id="kOnline">● متاح</button><button class="chip" id="kClose">🧾 تقفيلة اليوم</button><button class="loc lo" id="kLogout">خروج ⎋</button>
     </div>
     <div class="kpis" id="cKpis"></div>
@@ -195,7 +196,7 @@ if('serviceWorker' in navigator){addEventListener('load',function(){try{navigato
     </div>
     <div id="atab-dash">
     <div class="crow">
-      <div class="who"><span class="avatar ad">إ</span><div><b>لوحة تحكم الشركة</b><small>قها · كل الفروع</small></div></div>
+      <div class="who"><span class="avatar ad">إ</span><div><b>لوحة تحكم الشركة</b><small>كل الفروع</small></div></div>
       <div class="chip" id="syncChip">● محلّي</div><button class="loc lo" id="aLogout">خروج ⎋</button>
     </div>
     <div class="kpis" id="aKpis"></div>
@@ -227,10 +228,10 @@ if('serviceWorker' in navigator){addEventListener('load',function(){try{navigato
 <div class="toast" id="toast"></div>
 <script defer src="vendor/leaflet.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="app.v14.min.js?v=1796313000"></script>
-<script src="admin.v5.min.js?v=1796313000"></script>
-<script src="admin2.v4.min.js?v=1796313000"></script>
-<script src="admin3.v6.min.js?v=1796313000"></script>
-<script src="sync.v9.min.js?v=1796313000"></script>
+<script src="app.v15.min.js?v=1796314000"></script>
+<script src="admin.v5.min.js?v=1796314000"></script>
+<script src="admin2.v4.min.js?v=1796314000"></script>
+<script src="admin3.v6.min.js?v=1796314000"></script>
+<script src="sync.v10.min.js?v=1796314000"></script>
 </body>
 </html>

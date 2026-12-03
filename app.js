@@ -216,6 +216,7 @@ function renderSheet(){
         const pr=ME.profile||{n:'',ph:'',ad:''};
         if((nm&&nm!==pr.n)||(ph&&ph!==pr.ph)||(ad&&ad!==pr.ad)){
           ME.profile={n:nm||pr.n,ph:ph||pr.ph,ad:ad||pr.ad};
+          try{if(typeof renderGreet==='function')renderGreet();}catch(e){}
           DB.rpc('upsert_my_customer',{p_name:ME.profile.n,p_phone:ME.profile.ph,p_address:ME.profile.ad}).then(()=>{}).catch(()=>{});
         }
       }
