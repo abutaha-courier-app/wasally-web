@@ -1,9 +1,8 @@
 # مصادر الصور والتراخيص — Wasly demo catalog
 
-كل الصور من Wikimedia Commons، مقصوصة مربعة 640×640 ومحفوظة جوّه الريبو في `img/`.
-التراخيص كلها تسمح بالاستخدام التجاري: CC0 و Public domain (معظمها)، وفيه 12 صورة CC BY / CC BY-SA مسجّلة باسم صاحبها هنا.
+الصور من Wikimedia Commons، مقصوصة مربعة 640×640 ومحفوظة في `img/`. التراخيص تسمح بالاستخدام التجاري (CC0 / Public domain / CC BY وCC BY-SA مع الإسناد المسجّل هنا).
 
-| # | المنتج/الشريك | الملف | العنوان الأصلي | المصوّر | الترخيص | المصدر |
+| # | العنصر | الملف | العنوان الأصلي | المصوّر | الترخيص | المصدر |
 |---|---|---|---|---|---|---|
 | p01 | كباب مشوي (نص كيلو) | img/p/01.jpg | File:Lamb and Chicken Kebab with rice - Etci Kitchen 2025-09-22.jpg | Andy Li | CC0 | https://commons.wikimedia.org/wiki/File:Lamb_and_Chicken_Kebab_with_rice_-_Etci_Kitchen_2025-09-22.jpg |
 | p02 | كفتة مشوية (نص كيلو) | img/p/02.jpg | File:Halep işi kebap.jpg | E4024 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Halep_i%C5%9Fi_kebap.jpg |
@@ -14,10 +13,10 @@
 | p07 | رقاق باللحمة | img/p/07.jpg | File:Apple Croissant - IL.FOXO 2026-04-15.jpg | Andy Li | CC0 | https://commons.wikimedia.org/wiki/File:Apple_Croissant_-_IL.FOXO_2026-04-15.jpg |
 | p08 | عيش بلدي (5 أرغفة) | img/p/08.jpg | File:Baladi bread.JPG | Cairocamels B. Simpson | Public domain | https://commons.wikimedia.org/wiki/File:Baladi_bread.JPG |
 | p09 | طحينة | img/p/09.jpg | File:Arabic Breakfast with Tachina and Chips, Dahab.jpg | Mc Paskal | CC0 | https://commons.wikimedia.org/wiki/File:Arabic_Breakfast_with_Tachina_and_Chips,_Dahab.jpg |
-| p10 | سلطة بلدي | img/p/10.jpg | File:200430-N-CA060-0009 (49837223173).jpg | Navy Medicine from Washington, DC, USA | Public domain | https://commons.wikimedia.org/wiki/File:200430-N-CA060-0009_(49837223173).jpg |
-| p11 | كشري وسط | img/p/11.jpg | File:Kushari ingredients.png | GeoO | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Kushari_ingredients.png |
-| p12 | كشري كبير | img/p/12.jpg | File:Kushari ingredients.png | GeoO | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Kushari_ingredients.png |
-| p13 | مكرونة بالصلصة | img/p/13.jpg | File:BOURCARD(1858) p2.108 - IL TAVERNAIO.jpg | Teodoro Duclère | Public domain | https://commons.wikimedia.org/wiki/File:BOURCARD(1858)_p2.108_-_IL_TAVERNAIO.jpg |
+| p10 | سلطة بلدي | img/p/10.jpg | File:-salad -food -Snacks.jpg | Govindaraj Mahalakshmi | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:-salad_-food_-Snacks.jpg |
+| p11 | كشري وسط | img/p/11.jpg | File:1001 Arabic words, Charity dinner - 2016, 08.jpg | DžinDžek | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:1001_Arabic_words,_Charity_dinner_-_2016,_08.jpg |
+| p12 | كشري كبير | img/p/12.jpg | File:1001 Arabic words, Charity dinner - 2016, 09.jpg | DžinDžek | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:1001_Arabic_words,_Charity_dinner_-_2016,_09.jpg |
+| p13 | مكرونة بالصلصة | img/p/13.jpg | File:(20260503 124952783 HDR) Syrian pasta.jpg | Roy Zuo | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:(20260503_124952783_HDR)_Syrian_pasta.jpg |
 | p14 | مكرونة بالبشاميل | img/p/14.jpg | File:5880Baliuag Bulacan Landmarks during the 2020 coronavirus pandemic 17.jpg | Judgefloro | CC0 | https://commons.wikimedia.org/wiki/File:5880Baliuag_Bulacan_Landmarks_during_the_2020_coronavirus_pandemic_17.jpg |
 | p15 | حمص بالشطة | img/p/15.jpg | File:Anchovies and roasted red pepper hummus, on rye crisp bread, with black pepper and curry powder - Massachusetts.jpg | Daderot | CC0 | https://commons.wikimedia.org/wiki/File:Anchovies_and_roasted_red_pepper_hummus,_on_rye_crisp_bread,_with_black_pepper_and_curry_powder_-_Massachusetts.jpg |
 | p16 | شوربة عدس | img/p/16.jpg | File:Amy's lentil vegetable soup.jpg | Mx. Granger | CC0 | https://commons.wikimedia.org/wiki/File:Amy%27s_lentil_vegetable_soup.jpg |
@@ -28,11 +27,11 @@
 | p21 | بيتزا مارجريتا وسط | img/p/21.jpg | File:Pizza-napoletana.jpg | Fabryx98 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Pizza-napoletana.jpg |
 | p22 | بيتزا سجق وسط | img/p/22.jpg | File:Bar Pizza on Thick Plate.jpg | Alex114721 | CC0 | https://commons.wikimedia.org/wiki/File:Bar_Pizza_on_Thick_Plate.jpg |
 | p23 | بيتزا فراخ رانش | img/p/23.jpg | File:3 small plates - The Bright Helm 2024-09-02.jpg | Andy Li | CC0 | https://commons.wikimedia.org/wiki/File:3_small_plates_-_The_Bright_Helm_2024-09-02.jpg |
-| p24 | بيتزا خضار | img/p/24.jpg | File:Slice of Joe's Pizza veggie pizza (Los Angeles) Sept. 2024.jpg | Alexis Doine | CC0 | https://commons.wikimedia.org/wiki/File:Slice_of_Joe%27s_Pizza_veggie_pizza_(Los_Angeles)_Sept._2024.jpg |
+| p24 | بيتزا خضار | img/p/24.jpg | File:A hand holding a slice of pizza while being separated from the rest of the pizza (49434755472).jpg | Nenad Stojkovic from Srbija | CC BY 2.0 | https://commons.wikimedia.org/wiki/File:A_hand_holding_a_slice_of_pizza_while_being_separated_from_the_rest_of_the_pizza_(49434755472).jpg |
 | p25 | بيتزا ميكس تشيز | img/p/25.jpg | File:3 small plates - The Bright Helm 2024-09-02.jpg | Andy Li | CC0 | https://commons.wikimedia.org/wiki/File:3_small_plates_-_The_Bright_Helm_2024-09-02.jpg |
-| p26 | باستا ألفريدو | img/p/26.jpg | File:FOTO-ALFREDO-1914-ricostruita-alta-risoluzione.jpg | Unknown authorUnknown author | Public domain | https://commons.wikimedia.org/wiki/File:FOTO-ALFREDO-1914-ricostruita-alta-risoluzione.jpg |
-| p27 | باستا أرابياتا | img/p/27.jpg | File:1875 Brogi Makkaronihersteller in Neapel anagoria.JPG | Giacomo Brogi | Public domain | https://commons.wikimedia.org/wiki/File:1875_Brogi_Makkaronihersteller_in_Neapel_anagoria.JPG |
-| p28 | موزاريلا ستيكس | img/p/28.jpg | File:Frieshack Jamin' and Mozzarella Sticks - Brighton Music Hall 2023-07-11.jpg | Andy Li | CC0 | https://commons.wikimedia.org/wiki/File:Frieshack_Jamin%27_and_Mozzarella_Sticks_-_Brighton_Music_Hall_2023-07-11.jpg |
+| p26 | باستا ألفريدو | img/p/26.jpg | File:2019-05-11 20 41 12 "Tour of Italy" (Lasagna Classico, Fettuccine Alfredo, and Eggplant Parmigiana (substituted for the usual Chicken Parmigiana)) at the Olive Garden in Fair Lakes, Fairfax County, Virginia.jpg | Famartin | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2019-05-11_20_41_12_%22Tour_of_Italy%22_(Lasagna_Classico,_Fettuccine_Alfredo,_and_Eggplant_Parmigiana_(substituted_for_the_usual_Chicken_Parmigiana))_at_the_Olive_Garden_in_Fair_Lakes,_Fairfax_County,_Virginia.jpg |
+| p27 | باستا أرابياتا | img/p/27.jpg | File:Detalle de penne con salsa de carne y tomate en primer plano.jpg | Horacio Cambeiro | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Detalle_de_penne_con_salsa_de_carne_y_tomate_en_primer_plano.jpg |
+| p28 | موزاريلا ستيكس | img/p/28.jpg | File:2018-03-25 22 59 51 A serving of mozzarella sticks at the Amphora Diner in Herndon, Fairfax County, Virginia.jpg | Famartin | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:2018-03-25_22_59_51_A_serving_of_mozzarella_sticks_at_the_Amphora_Diner_in_Herndon,_Fairfax_County,_Virginia.jpg |
 | p29 | تشيز بريد | img/p/29.jpg | File:Bánh mì Naan tỏi ở Tân Phú (1).jpg | Phương Huy (thảo luận) | Public domain | https://commons.wikimedia.org/wiki/File:B%C3%A1nh_m%C3%AC_Naan_t%E1%BB%8Fi_%E1%BB%9F_T%C3%A2n_Ph%C3%BA_(1).jpg |
 | p30 | كول سلو | img/p/30.jpg | File:Belfare - October 2024 - Sarah Stierch 11.jpg | Missvain | CC0 | https://commons.wikimedia.org/wiki/File:Belfare_-_October_2024_-_Sarah_Stierch_11.jpg |
 | p31 | ساندوتش شاورما لحمة | img/p/31.jpg | File:Endive Mash with Lamb Shawarma (2163709403).jpg | FotoosVanRobin from Netherlands | CC BY-SA 2.0 | https://commons.wikimedia.org/wiki/File:Endive_Mash_with_Lamb_Shawarma_(2163709403).jpg |
@@ -44,9 +43,9 @@
 | p37 | ساندوتش جبنة وخيار | img/p/37.jpg | File:Broiled turkey, grape tomatoes, and cheese on toasted rye bread, with mustard and black pepper, served cold - Massachusetts.jpg | Daderot | CC0 | https://commons.wikimedia.org/wiki/File:Broiled_turkey,_grape_tomatoes,_and_cheese_on_toasted_rye_bread,_with_mustard_and_black_pepper,_served_cold_-_Massachusetts.jpg |
 | p38 | ساندوتش تونة | img/p/38.jpg | File:Tuna fish and cornichons mixed with garlic mayonnaise, topped with grape tomatoes and black pepper, on toasted whole wheat bread, with baby carrots - Massachusetts.jpg | Daderot | CC0 | https://commons.wikimedia.org/wiki/File:Tuna_fish_and_cornichons_mixed_with_garlic_mayonnaise,_topped_with_grape_tomatoes_and_black_pepper,_on_toasted_whole_wheat_bread,_with_baby_carrots_-_Massachusetts.jpg |
 | p39 | ساندوتش كفتة | img/p/39.jpg | File:AWARED PRESENTED TO JAMES MORAN - NARA - 17442541.jpg | Unknown authorUnknown author or not provided | Public domain | https://commons.wikimedia.org/wiki/File:AWARED_PRESENTED_TO_JAMES_MORAN_-_NARA_-_17442541.jpg |
-| p40 | ساندوتش بانيه | img/p/40.jpg | File:2008.06.15.ThroughLanguageInWien.SammlungEssl.Klosterneuburg.Schnitzel.JPG | Anton-kurt | Public domain | https://commons.wikimedia.org/wiki/File:2008.06.15.ThroughLanguageInWien.SammlungEssl.Klosterneuburg.Schnitzel.JPG |
-| p41 | أرز مصري (كيلو) | img/p/41.jpg | File:2014-04-17 IMG 7098 밥짓기 전에 손으로 물 양을 맞추기.jpg | 최광모 (Choe Kwangmo) | CC0 | https://commons.wikimedia.org/wiki/File:2014-04-17_IMG_7098_%EB%B0%A5%EC%A7%93%EA%B8%B0_%EC%A0%84%EC%97%90_%EC%86%90%EC%9C%BC%EB%A1%9C_%EB%AC%BC_%EC%96%91%EC%9D%84_%EB%A7%9E%EC%B6%94%EA%B8%B0.jpg |
-| p42 | سكر (كيلو) | img/p/42.jpg | File:Bag Sugar Storage - panoramio.jpg | Ko Kha - Explorer | CC BY 3.0 | https://commons.wikimedia.org/wiki/File:Bag_Sugar_Storage_-_panoramio.jpg |
+| p40 | ساندوتش بانيه | img/p/40.jpg | File:0003 kotlet schabowy 2013, photo by Silar.JPG | Silar | CC BY-SA 3.0 | https://commons.wikimedia.org/wiki/File:0003_kotlet_schabowy_2013,_photo_by_Silar.JPG |
+| p41 | أرز مصري (كيلو) | img/p/41.jpg | File:A bowl of rice.jpg | Douglas Perkins | CC0 | https://commons.wikimedia.org/wiki/File:A_bowl_of_rice.jpg |
+| p42 | سكر (كيلو) | img/p/42.jpg | File:Open can with sugar cubes, from above.jpg | Pittigrilli | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Open_can_with_sugar_cubes,_from_above.jpg |
 | p43 | زيت عافية 1 لتر | img/p/43.jpg | File:9129Processing and cooking of coconut healing oil in the Philippines 18.jpg | Judgefloro | CC0 | https://commons.wikimedia.org/wiki/File:9129Processing_and_cooking_of_coconut_healing_oil_in_the_Philippines_18.jpg |
 | p44 | دقيق فاخر (كيلو) | img/p/44.jpg | File:Flour 03.jpg | Shams948 | CC0 | https://commons.wikimedia.org/wiki/File:Flour_03.jpg |
 | p45 | مكرونة 400 جم | img/p/45.jpg | File:Scattered white paper (Unsplash).jpg | Brandi Redd brandi1 | CC0 | https://commons.wikimedia.org/wiki/File:Scattered_white_paper_(Unsplash).jpg |
