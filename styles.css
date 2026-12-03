@@ -675,3 +675,5 @@ dialog.sheet button{min-height:46px}
 .dc-done{font-size:12px;font-weight:700;color:#8ff0c4;background:rgba(46,204,143,.1);
   border:1px solid rgba(46,204,143,.3);border-radius:10px;padding:9px 11px;text-align:center}
 .confirm[disabled]{opacity:.55;cursor:not-allowed}
+
+td.src{font-size:12px;color:#d9c9a3;white-space:nowrap}
