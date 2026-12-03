@@ -226,9 +226,9 @@ function renderSheet(){
       <div class="qty"><button data-minus="${i.id}">−</button><b>${i.q}</b><button data-plus="${i.id}">+</button></div></div>`).join('')
     +`<div class="frm">
         <div class="frm-h">بيانات التوصيل</div>
-        <label class="fld"><span>الاسم</span><input id="fName" type="text" autocomplete="name" placeholder="اسمك بالكامل" value="${esc(f.n)}"></label>
-        <label class="fld"><span>رقم الموبايل</span><input id="fPhone" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel" placeholder="01xxxxxxxxx" value="${esc(f.ph)}"></label>
-        <label class="fld"><span>العنوان</span><input id="fAddr" type="text" autocomplete="street-address" placeholder="الشارع، رقم العمارة، الدور" value="${esc(f.ad)}"></label>
+        <label class="fld"><span>الاسم (اختياري)</span><input id="fName" type="text" autocomplete="name" placeholder="اسمك بالكامل" value="${esc(f.n)}"></label>
+        <label class="fld"><span>رقم موبايل للتواصل (اختياري)</span><input id="fPhone" type="tel" inputmode="numeric" maxlength="11" autocomplete="tel" placeholder="01xxxxxxxxx" value="${esc(f.ph)}"></label>
+        <label class="fld"><span>العنوان (10 حروف على الأقل)</span><input id="fAddr" type="text" autocomplete="street-address" placeholder="الشارع، رقم العمارة، الدور" value="${esc(f.ad)}"></label>
         <label class="fld"><span>علامة مميزة (قريبة من العنوان)</span><input id="fLm" type="text" placeholder="مثال: جنب صيدلية الأمل، قدام مسجد النور" value="${esc(f.lm||'')}"></label>
         <label class="fld"><span>ملاحظات على الطلب (اختياري)</span><input id="fNote" type="text" placeholder="مثال: الجرس مش شغال، كلمني قبل الوصول" value="${esc(f.nt)}"></label>
         <div class="locpick">
@@ -275,20 +275,17 @@ function renderSheet(){
   };
   $('#doConfirm').onclick=async()=>{
     const nm=(st.form.n||'').trim(), ph=(st.form.ph||'').replace(/\D/g,''), ad=(st.form.ad||'').trim(), lm=(st.form.lm||'').trim();
-    let msg='';
-    if(nm.length<3)msg='اكتب اسمك بالكامل';
-    else if(!/^01\d{9}$/.test(ph))msg='رقم الموبايل لازم 11 رقم ويبدأ بـ 01';
-    else if(ad.length<8)msg='اكتب العنوان بالتفصيل: الشارع ورقم العمارة والدور';
-    if(msg){
-      const e=$('#fErr');e.textContent=msg;e.hidden=false;
-      const tgt=nm.length<3?$('#fName'):(!/^01\d{9}$/.test(ph)?$('#fPhone'):$('#fAddr'));
-      if(tgt)tgt.focus();return;
+    /* القاعدة الوحيدة اللي بتمنع التأكيد: العنوان 10 حروف على الأقل. الباقي كله اختياري. */
+    if(ad.length<10){
+      const e=$('#fErr');e.textContent='العنوان لازم 10 حروف على الأقل — اكتب الشارع ورقم العمارة والدور';e.hidden=false;
+      const tgt=$('#fAddr');if(tgt)tgt.focus();return;
     }
+    const nmFinal=nm.length>=2?nm:'عميل وصلي';
     const items2=cartItems(), z=ZONES[st.zone], tt=subTotal()+shipFee(z);
     const num=(typeof newOrderId==='function')?newOrderId():String(Date.now()).slice(-6);
     const restName=items2.length?items2[0].c:'طلب';
     const lp=(typeof ME!=='undefined'&&ME&&ME.role==='customer')?ME.phone:ph;
-    const ord={id:num,n:nm,ph:lp,r:restName,a:z.n+' · '+ad+(lm?' · علامة مميزة: '+lm:''),z:z.n,amt:tt,fee:shipFee(z),pay:(st.pay==='cash'?'كاش':'أونلاين'),st:'new',cr:'',nt:((st.form.nt||'').trim()+(lp!==ph?' · رقم للتواصل: '+ph:'')).trim(),settled:false,ts:Date.now(),lat:(st.form.lat!=null?+st.form.lat:null),lng:(st.form.lng!=null?+st.form.lng:null),lblr:(st.form.lbl||'')};
+    const ord={id:num,n:nmFinal,ph:lp,r:restName,a:z.n+' · '+ad+(lm?' · علامة مميزة: '+lm:''),z:z.n,amt:tt,fee:shipFee(z),pay:(st.pay==='cash'?'كاش':'أونلاين'),st:'new',cr:'',nt:((st.form.nt||'').trim()+(lp!==ph?' · رقم للتواصل: '+ph:'')).trim(),settled:false,ts:Date.now(),lat:(st.form.lat!=null?+st.form.lat:null),lng:(st.form.lng!=null?+st.form.lng:null),lblr:(st.form.lbl||'')};
     const btn=$('#doConfirm');
     if(btn&&btn.dataset.busy)return;
     if(btn){btn.dataset.busy='1';btn.textContent='جاري إرسال الطلب…';}
@@ -302,12 +299,12 @@ function renderSheet(){
       toast('الطلب مابعتش، حاول تاني');return;
     }
     ORDERS.unshift(ord);
-    AROWS.unshift({id:num,c:nm,ph:ph,z:z.n,d:'لم يُوزّع',amt:tt,st:'جديد',k:'new'});
+    AROWS.unshift({id:num,c:nmFinal,ph:ph,z:z.n,d:'لم يُوزّع',amt:tt,st:'جديد',k:'new'});
     let cu=CUSTOMERS.find(x=>x.ph===ph);
     if(!cu){cu={id:Date.now(),n:nm,ph:ph};CUSTOMERS.push(cu);if(typeof dbIns==='function')dbIns('customers',{name:nm,phone:ph});}
     else if(cu.n!==nm){cu.n=nm;if(typeof dbUpd==='function')dbUpd('customers',{phone:ph},{name:nm});}
     st.cart={};
-    st.confirmed={no:num,total:tt,fee:shipFee(z),zone:z.n,courier:'',pay:st.pay,n:nm,ph:ph,ad:z.n+' · '+ad,lm:lm,nt:(st.form.nt||'').trim()};
+    st.confirmed={no:num,total:tt,fee:shipFee(z),zone:z.n,courier:'',pay:st.pay,n:nmFinal,ph:ph,ad:z.n+' · '+ad,lm:lm,nt:(st.form.nt||'').trim()};
     if(btn)delete btn.dataset.busy;
     renderSheet();renderCartBar();renderProducts();renderCourier();if(typeof renderAdmin==='function')renderAdmin();
     toast('تم تأكيد الطلب ✓');
