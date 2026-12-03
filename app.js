@@ -391,25 +391,19 @@ function renderCourier(){
     ob.className='chip '+(on?'live':'off');
     ob.dataset.bound='1';
     ob.onclick=()=>{if(typeof setOnline==='function')setOnline(!on);};
-    /* سبب واضح بالعربي بدل مفتاح ميّت */
+    /* الموقع اختياري: المفتاح شغال من غيره. بنوضّح بس إن الخريطة مش هتشتغل */
     (function(){
       var why=document.getElementById('kOnlineWhy');
       if(!why){why=document.createElement('div');why.id='kOnlineWhy';why.className='kwhy';ob.parentNode.insertBefore(why,ob.nextSibling);}
-      var set=function(txt,withBtn){
-        why.innerHTML='<span>'+txt+'</span>'+(withBtn?' <button class="mbtn" id="kWhySet">افتح إعدادات الموقع</button>':'');
-        why.hidden=!txt;
-        var b2=document.getElementById('kWhySet');
-        if(b2)b2.onclick=function(){try{WasallyBridge.openLocationSettings();}catch(e){toast('افتح إعدادات التطبيق وفعّل الموقع');}};
-      };
-      if(!navigator.geolocation){set('الجهاز مش بيدعم تحديد الموقع — لازم إذن الموقع عشان تستقبل أوردرات',false);return;}
-      if(navigator.permissions&&navigator.permissions.query){
-        navigator.permissions.query({name:'geolocation'}).then(function(p){
-          if(p.state==='denied')set('إذن الموقع مقفول في التطبيق — من غيره المفتاح مش هيشتغل',true);
-          else if(p.state==='prompt')set('لسه محتاجين إذن الموقع — دوس على المفتاح ووافق',false);
-          else set('',false);
-          try{p.onchange=function(){try{renderCourier();}catch(e){}};}catch(e){}
-        }).catch(function(){set('',false);});
-      }else set('',false);
+      why.hidden=true;why.textContent='';
+      if(!on)return;
+      if(!navigator.geolocation||!navigator.permissions||!navigator.permissions.query)return;
+      navigator.permissions.query({name:'geolocation'}).then(function(p){
+        if(p.state==='denied'||p.state==='prompt'){
+          why.textContent='الموقع مقفول — العميل مش هيشوفك على الخريطة. الأوردرات شغالة عادي.';
+          why.hidden=false;
+        }
+      }).catch(function(){});
     })();
   }
   $('#cOrders').innerHTML=ORDERS.map(o=>`
@@ -425,7 +419,7 @@ function renderCourier(){
     const o=ORDERS.find(x=>x.id===b.dataset.id);if(!o)return;o.st=b.dataset.st;
     if(typeof dbUpd==='function')dbUpd('orders',{id:String(o.id)},{status:o.st});
     if(typeof startShare==='function'){
-      if(o.st==='onway')startShare(o.id);
+      if(o.st==='onway')startShare(o.id,true);
       else if(!ORDERS.some(x=>x.st==='onway'))stopShare();
     }
     toast('أوردر #'+o.id+' · '+STLBL[o.st]);renderCourier();if(typeof renderAdmin==='function')renderAdmin();});

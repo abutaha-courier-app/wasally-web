@@ -396,7 +396,7 @@ function startShare(orderId,quiet){
   if(SHARE.wid!==null)return;
   const go=()=>{
     SHARE.wid=navigator.geolocation.watchPosition(p=>{SHARE.last=p;pushLoc();},
-      e=>{toast('اسمح بالموقع عشان العميل يتابعك');stopShare(true);},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+      e=>{if(!quiet)toast('اسمح بالموقع عشان العميل يتابعك');stopShare(true);},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
     SHARE.timer=setInterval(pushLoc,15000);
   };
   if(quiet){go();return;}
@@ -413,7 +413,7 @@ function stopShare(keepOrder){
 
 /* ---- المندوب: متاح/مش متاح + لازم الموقع يكون شغال ---- */
 function myCourierRow(){
-  try{return (typeof COURIERS!=='undefined'&&COURIERS&&ME)?COURIERS.find(c=>c.name===ME.courier)||null:null;}catch(e){return null;}
+  try{return (typeof COURIERS!=='undefined'&&COURIERS&&ME)?COURIERS.find(c=>(c.n||c.name)===ME.courier)||null:null;}catch(e){return null;}
 }
 function courierActiveOrder(){
   try{return !!(ME&&ORDERS.some(o=>o.cr===ME.courier&&(o.st==='assigned'||o.st==='onway')));}catch(e){return false;}
