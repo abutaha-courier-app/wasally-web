@@ -295,6 +295,7 @@ function renderAMap(){
 (async function init(){
   if(!DB)return;
   try{
+    try{renderAllViews();}catch(e){}
     await loadCatalog();renderAllViews();
     const {data}=await DB.auth.getSession();
     if(data&&data.session){
