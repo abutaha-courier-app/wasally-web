@@ -1,10 +1,15 @@
-const ZONES=[{n:'قها',f:15},{n:'طوخ',f:20}];
+const ZONES=[{n:'قها',f:15,cm:15},{n:'طوخ',f:20,cm:15}];
 /* عمولة المندوب لكل منطقة — مصدر واحد لكل الأرقام (لازم يكون معرّف قبل أي رسم للشاشات) */
 function commOf(o){
   if(!o)return 0;
-  const z=ZONES.find(x=>x.n===o.z);
-  return z?(z.cm|0):15;
+  const z=(typeof ZONES!=='undefined'?ZONES:[]).find(x=>x.n===o.z);
+  if(!z)return 15;
+  return (z.cm==null?15:(z.cm|0));
 }
+/* مصدر واحد لكل أرقام اليوم: نفس تعريف «النهاردة» في كل الشاشات */
+const isToday=o=>{const d=new Date(o&&o.ts||0),n=new Date();
+  return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()&&d.getDate()===n.getDate();};
+const sumAmt=list=>(list||[]).reduce((a,o)=>a+(o.amt||0),0);
 function commTotal(list){return (list||[]).reduce((a,o)=>a+commOf(o),0);}
 /* سعر الشحن: بيتحدد من لوحة الإدارة (جدول zones). __ship = السعر الثابت، __all = طبّقه على كل المناطق */
 var SHIP_DEFAULT=15, SHIP_ALL=false, SHIP_ROW_ID=null, SHIP_ALL_ROW_ID=null;
@@ -315,7 +320,7 @@ function renderSheet(){
     const restName=items2.length?items2[0].c:'طلب';
     /* رقم التواصل على الأوردر حر: اللي العميل كتبه، ولو فاضي نستخدم رقم حسابه. مفيش أي شرط عليه. */
     const lp=(ph&&ph.length>=6)?ph:((typeof ME!=='undefined'&&ME&&ME.role==='customer')?ME.phone:'');
-    const ord={id:num,n:nmFinal,ph:lp,r:restName,a:z.n+' · '+ad+(lm?' · علامة مميزة: '+lm:''),z:z.n,amt:tt,fee:shipFee(z),pay:(st.pay==='cash'?'كاش':'أونلاين'),st:'new',cr:'',nt:((st.form.nt||'').trim()+(ph&&lp!==ph?' · رقم للتواصل: '+ph:'')).trim(),settled:false,ts:Date.now(),lat:(st.form.lat!=null?+st.form.lat:null),lng:(st.form.lng!=null?+st.form.lng:null),lblr:(st.form.lbl||'')};
+    const ord={id:num,n:nmFinal,ph:lp,r:restName,a:z.n+' · '+ad+(lm?' · علامة مميزة: '+lm:''),z:z.n,amt:tt,fee:shipFee(z),pay:(st.pay==='cash'?'كاش':'أونلاين'),st:'new',cr:'',nt:((st.form.nt||'').trim()+(ph&&lp!==ph?' · رقم للتواصل: '+ph:'')).trim(),settled:false,ts:Date.now(),lat:(st.form.lat!=null?+st.form.lat:null),lng:(st.form.lng!=null?+st.form.lng:null),lblr:(st.form.lbl||''),items:items2.map(i=>({id:i.id,n:i.n,q:i.q,p:i.p}))};
     const btn=$('#doConfirm');
     if(btn&&btn.dataset.busy)return;
     if(btn){btn.dataset.busy='1';btn.textContent='جاري إرسال الطلب…';}
@@ -374,15 +379,19 @@ function closeSheet(){
 }
 
 function renderCourier(){
-  const done=ORDERS.filter(o=>o.st==='done');
-  const coll=done.reduce((a,o)=>a+o.amt,0);
+  /* أرقام المندوب = أوردراته هو بس، النهاردة بس، من نفس مصدر الحسابات (commOf) */
+  const mine=ORDERS.filter(o=>!ME||!ME.courier||o.cr===ME.courier);
+  const today=mine.filter(isToday);
+  const done=today.filter(o=>o.st==='done');
+  const coll=done.filter(o=>o.pay==='كاش').reduce((a,o)=>a+(o.amt||0),0);
   $('#cKpis').innerHTML=[
-    ['أوردرات النهاردة',ORDERS.length,''],
+    ['أوردرات النهاردة',today.length,''],
     ['اتسلّم',done.length,'t'],
-    ['التحصيل',money(coll),'t'],
+    ['التحصيل (كاش)',money(coll),'t'],
     ['عمولتي',money(commTotal(done)),'c']
   ].map(([l,v,c])=>`<div class="kpi ${c}"><small>${l}</small><b>${v}</b></div>`).join('');
-  $('#cOpen').textContent=ORDERS.filter(o=>o.st==='new').length+' مستنيين التسليم · '+ORDERS.filter(o=>o.st!=='new').length+' متحلّين';
+  const openN=today.filter(o=>o.st==='new'||o.st==='assigned'||o.st==='onway').length;
+  $('#cOpen').textContent=openN+' مستنيين التسليم · '+done.length+' متحلّين';
   const ob=$('#kOnline');
   if(ob){
     const row=(typeof myCourierRow==='function')?myCourierRow():null;

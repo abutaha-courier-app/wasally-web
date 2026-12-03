@@ -44,21 +44,34 @@ window.__recon=recon;
 function renderAMoney(){
   const F=fin(),R=recon(),el=$('#atab-money');
   const _now=new Date();
-  const today=ORDERS.filter(o=>{try{const d=new Date(o.ts);return d.toDateString()===_now.toDateString()&&o.st!=='cancel'&&o.st!=='rej';}catch(e){return false;}});
-  const tCount=today.length;
-  const tValue=today.reduce((a,o)=>a+(o.amt||0),0);
-  const tComm=today.reduce((a,o)=>a+(typeof commOf==='function'?commOf(o):0),0);
+  /* إغلاق اليوم: مصدر واحد — كل أوردرات النهاردة (بدون الملغي والمرفوض).
+     العمولة بتتحسب على الأوردرات المسلّمة بس، والصفوف بتتقسم على كل الأوردرات
+     فمجموع الصفوف = الإجمالي بالقرش. */
+  const todayAll=ORDERS.filter(o=>isToday(o)&&o.st!=='cancel'&&o.st!=='rej');
+  const tCount=todayAll.length, tValue=sumAmt(todayAll);
+  const tDone=todayAll.filter(o=>o.st==='done');
+  const tComm=commTotal(tDone);
+  const names=[...new Set(todayAll.map(o=>o.cr||''))];
+  const rows=names.map(nm=>{
+    const os=todayAll.filter(o=>(o.cr||'')===nm), dn=os.filter(o=>o.st==='done');
+    return {nm:nm||'بدون مندوب',n:os.length,v:sumAmt(os),d:dn.length,cm:commTotal(dn)};
+  }).sort((a,b)=>b.v-a.v);
+  const sumN=rows.reduce((a,r)=>a+r.n,0),sumV=rows.reduce((a,r)=>a+r.v,0),
+        sumD=rows.reduce((a,r)=>a+r.d,0),sumC=rows.reduce((a,r)=>a+r.cm,0);
+  const dayOk=(sumN===tCount&&sumV===tValue&&sumD===tDone.length&&sumC===tComm);
   el.innerHTML=`
   <div class="card"><div class="card-h"><b>إغلاق اليوم · ${_now.toLocaleDateString('ar-EG')}</b><small>أرقام النهاردة بس</small></div>
     <div class="kpis">
       <div class="kpi t"><small>أوردرات النهاردة</small><b>${tCount}</b></div>
       <div class="kpi"><small>إجمالي القيمة</small><b>${money(tValue)}</b></div>
-      <div class="kpi c"><small>إجمالي العمولة</small><b>${money(tComm)}</b></div>
+      <div class="kpi t"><small>اتسلّم</small><b>${tDone.length}</b></div>
+      <div class="kpi c"><small>عمولة المسلّم</small><b>${money(tComm)}</b></div>
     </div>
-    <div class="tablewrap"><table class="at"><thead><tr><th>المندوب</th><th>أوردرات</th><th>القيمة</th><th>العمولة</th></tr></thead><tbody>
-    ${COURIERS.map(c=>{const os=today.filter(o=>o.cr===c.n);const v=os.reduce((a,o)=>a+(o.amt||0),0);const cm=os.reduce((a,o)=>a+(typeof commOf==='function'?commOf(o):0),0);
-      return `<tr><td><b>${esc(c.n)}</b></td><td>${os.length}</td><td><b>${money(v)}</b></td><td>${money(cm)}</td></tr>`;}).join('')}
-    </tbody></table></div></div>
+    <div class="tablewrap"><table class="at"><thead><tr><th>المندوب</th><th>أوردرات</th><th>القيمة</th><th>اتسلّم</th><th>العمولة</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td><b>${esc(r.nm)}</b></td><td>${r.n}</td><td><b>${money(r.v)}</b></td><td>${r.d}</td><td>${money(r.cm)}</td></tr>`).join('')||'<tr><td colspan="5"><div class="empty">مفيش أوردرات النهاردة</div></td></tr>'}
+    <tr style="border-top:2px solid rgba(224,169,43,.35)"><td><b>المجموع</b></td><td><b>${sumN}</b></td><td><b>${money(sumV)}</b></td><td><b>${sumD}</b></td><td><b>${money(sumC)}</b></td></tr>
+    </tbody></table></div>
+    <div class="recon"><div class="rrow ${dayOk?'ok':'bad'}"><span>${dayOk?'✓':'✗'} مجموع صفوف المناديب = إجمالي اليوم</span><b class="ltr">${sumN}/${tCount} · ${money(sumV)} · ${money(sumC)}</b></div></div></div>
   <div class="kpis">
     <div class="kpi t"><small>إيراد التسليمات</small><b>${money(F.rev)}</b></div>
     <div class="kpi"><small>رسوم التوصيل المحصّلة</small><b>${money(F.fees)}</b></div>

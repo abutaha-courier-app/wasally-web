@@ -229,7 +229,7 @@ function renderACusts(){
     <button class="btn" id="addCust">+ عميل</button></div>
     <div class="ofilters"><input class="osearch" id="custQ" placeholder="ابحث بالاسم أو رقم الموبايل" value="${esc(CUSTQ)}"></div>
     <div class="tablewrap"><table class="at"><thead><tr><th>الاسم</th><th>الموبايل</th><th>طلبات</th><th>إجمالي</th><th></th></tr></thead>
-    <tbody>${pg.rows.map(cu=>{const os=ORDERS.filter(o=>o.ph===cu.ph&&o.st!=='cancel');
+    <tbody>${pg.rows.map(cu=>{const os=ORDERS.filter(o=>o.ph===cu.ph&&o.st!=='cancel'&&o.st!=='rej');
       const tot=os.reduce((a,o)=>a+o.amt,0);
       return `<tr><td><b class="rlink" data-cu="${esc(cu.ph)}">${esc(cu.n)}</b></td><td class="ltr">${esc(cu.ph)}</td>
       <td>${os.length}</td><td><b>${money(tot)}</b></td>

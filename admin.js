@@ -89,7 +89,7 @@ function renderADash(){
   $('#courierCount').textContent=COURIERS.length+' مناديب';
   $('#couriers').innerHTML=COURIERS.map(c=>{
     const d=ORDERS.filter(o=>o.cr===c.n&&o.st==='done').length;
-    const open=ORDERS.filter(o=>o.cr===c.n&&o.st==='new').length;
+    const open=ORDERS.filter(o=>o.cr===c.n&&(o.st==='new'||o.st==='assigned'||o.st==='onway')).length;
     return `<div class="cour ${c.on?'':'off'}"><i></i>${esc(c.n)} <small>${c.on?'متصل':'غير متصل'} · ${open} جاري · ${d} اتسلّم</small></div>`;}).join('');
 }
 
@@ -150,7 +150,7 @@ function renderAOrders(){
       <td>${esc(o.r)}</td><td><b>${money(o.amt)}</b></td><td>${esc(o.pay)}</td>
       <td><select class="isel" data-st-sel="${esc(o.id)}">${selOpts(Object.keys(ASTL),o.st,k=>ASTL[k])}</select></td>
       <td><button class="mbtn asg ${o.cr?'ok2':''}" data-asg="${esc(o.id)}">${o.cr?('🛵 '+esc(o.cr)):'توزيع'}</button></td>
-      <td class="acts2"><button class="mbtn" data-oe="${esc(o.id)}">تعديل</button></td>
+      <td class="acts2"><button class="mbtn" data-oe="${esc(o.id)}">تعديل</button><button class="mbtn danger" data-od="${esc(o.id)}">حذف</button></td>
     </tr>`).join(''):'<tr><td colspan="8"><div class="empty">مفيش أوردرات مطابقة</div></td></tr>'}</tbody></table></div>${pager('orders',pg)}</div>`;
   const q=el.querySelector('#oQ');
   q.oninput=()=>{OQ=q.value.trim();PG.orders=1;const keep=q.selectionStart;renderAOrders();const nq=$('#oQ');nq.focus();try{nq.setSelectionRange(keep,keep);}catch(e){}};
@@ -166,7 +166,7 @@ function renderAOrders(){
   el.querySelectorAll('[data-oe]').forEach(b=>b.onclick=()=>orderForm(b.dataset.oe));
   el.querySelectorAll('[data-od]').forEach(b=>b.onclick=()=>{
     const o=ORDERS.find(x=>String(x.id)===b.dataset.od);if(!o)return;
-    confirmBox(`حذف الأوردر <b>${esc(o.id)}</b> بتاع <b>${esc(o.n)}</b> نهائياً؟ الأوردر هيختفي من عند العميل والمندوب على طول.`,async()=>{
+    confirmBox(`حذف الأوردر <b>${esc(o.id)}</b> بتاع <b>${esc(o.n)}</b> نهائياً؟ هياخد نسخة JSON تلقائية قبل الحذف، وبعدها الأوردر يختفي من عند العميل والمندوب.`,async()=>{
       ORDERS.splice(ORDERS.indexOf(o),1);
       await dbDel('orders',{id:String(o.id)});
       toast('اتحذف الأوردر '+o.id);await syncLoad();renderAdmin();renderCourier();});});
