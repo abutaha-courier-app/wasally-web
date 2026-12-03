@@ -318,8 +318,9 @@ function renderSheet(){
     ORDERS.unshift(ord);
     AROWS.unshift({id:num,c:nmFinal,ph:ph,z:z.n,d:'لم يُوزّع',amt:tt,st:'جديد',k:'new'});
     let cu=CUSTOMERS.find(x=>x.ph===ph);
-    if(!cu){cu={id:Date.now(),n:nm,ph:ph};CUSTOMERS.push(cu);if(typeof dbIns==='function')dbIns('customers',{name:nm,phone:ph});}
-    else if(cu.n!==nm){cu.n=nm;if(typeof dbUpd==='function')dbUpd('customers',{phone:ph},{name:nm});}
+    /* بيانات الحساب بقت محصورة: العميل بيحفظ صفه هو بس عن طريق دالة السيرفر، مش بيقرأ أو يعدّل صفوف حد تاني. */
+    if(!cu){cu={id:Date.now(),n:nm,ph:ph};CUSTOMERS.push(cu);}
+    if(typeof DB!=='undefined'&&DB&&DB.rpc){try{DB.rpc('upsert_my_customer',{p_name:nm,p_phone:ph});}catch(e){}}
     st.cart={};
     st.confirmed={no:num,total:tt,fee:shipFee(z),zone:z.n,courier:'',pay:st.pay,n:nmFinal,ph:(lp||ph),ad:z.n+' · '+ad,lm:lm,nt:(st.form.nt||'').trim()};
     if(btn)delete btn.dataset.busy;
