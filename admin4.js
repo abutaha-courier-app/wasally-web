@@ -33,8 +33,8 @@ function paintStaff(){
       :'<button class="mbtn" data-sa="pw" data-em="'+esc(x.email)+'">كلمة سر</button> '
        +'<button class="mbtn" data-sa="tog" data-em="'+esc(x.email)+'" data-off="'+(x.disabled?'0':'1')+'">'+(x.disabled?'تشغيل':'إيقاف')+'</button> '
        +'<button class="mbtn" data-sa="demote" data-em="'+esc(x.email)+'">تنزيل لدور عميل</button>';
-    return '<tr><td class="ltr">'+esc(ph)+'</td><td>'+(owner?'<b>المالك</b>':esc(staffRoleLabel(x.role)))+'</td>'
-      +'<td class="ltr" style="font-size:11px">'+esc(last)+'</td>'
+    return '<tr><td class="ltr" style="white-space:nowrap">'+esc(ph)+'</td><td>'+(owner?'<b>المالك</b>':esc(staffRoleLabel(x.role)))+'</td>'
+      +'<td class="ltr" style="font-size:11px;white-space:nowrap">'+esc(last)+'</td>'
       +'<td>'+(x.disabled?'<span class="st cancel">موقوف</span>':'<span class="st done">شغال</span>')+'</td>'
       +'<td>'+acts+'</td></tr>';
   }).join('');
