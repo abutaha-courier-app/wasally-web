@@ -724,3 +724,7 @@ table.at,.at thead,.at tbody,.at tr,.at th,.at td{background:transparent;color:v
 .asgrow small{color:var(--mut);font-size:11.5px}
 .kwhy{margin-top:8px;font-size:11.5px;color:#ffc45c;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .kwhy .mbtn{font-size:11.5px;padding:6px 10px}
+
+/* مفتاح الاتاحة: أخضر واضح لما متاح، أحمر واضح لما مش متاح */
+#kOnline.live{color:#06210f;background:linear-gradient(145deg,#6ff0a1,#1fa85c);border-color:transparent;font-weight:800;box-shadow:0 10px 22px -14px #1fa85c}
+#kOnline.off{color:#fff;background:linear-gradient(145deg,#ff7d89,#c1273a);border-color:transparent;font-weight:800;box-shadow:0 10px 22px -14px #c1273a}
