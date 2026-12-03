@@ -142,8 +142,11 @@ function askNotif(){
 }
 async function afterLogin(){
   auth[ME.role]=true;
-  await syncLoad();subscribe();bridgeAuth();
-  show(ROLE_VIEW[ME.role]);
+  try{show(ROLE_VIEW[ME.role]);}catch(e){console.warn('show',e);}
+  try{await syncLoad();}catch(e){console.warn('syncLoad after login',e);}
+  try{subscribe();}catch(e){console.warn('subscribe',e);}
+  try{bridgeAuth();}catch(e){}
+  try{renderAllViews();}catch(e){console.warn('renderAllViews',e);}
   if(typeof watchMyOrders==='function')watchMyOrders();
   if(ME.role!=='customer')setTimeout(askNotif,1200);
 }
@@ -173,6 +176,7 @@ async function appLogin(role,email,pw,allowSignup){
   if(!me){fail('الحساب ده مش مظبوط، كلّم الإدارة');return;}
   ME=me;SEEN=null;
   try{await afterLogin();}catch(e){console.warn('afterLogin',e);}
+  try{const stuck=document.querySelector('#v-clogin.on,#v-klogin.on,#v-admin.on');if(stuck)show(ROLE_VIEW[me.role]);}catch(e){}
   reset();
   toast(me.role!==role?('انت داخل كـ'+(me.role==='courier'?'مندوب':(me.role==='admin'?'إدارة':'عميل'))+' · اتفتحت شاشتك')
     :(role==='admin'?'أهلاً بيك في لوحة تحكم وصلي':(role==='courier'?'أهلاً بيك يا مندوب':'أهلاً بيك في وصلي')));
