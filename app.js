@@ -1,19 +1,21 @@
 const ZONES=[];   /* من الداتابيز بس — مفيش مناطق أو أسعار ثابتة في الكود */
 /* عمولة المندوب لكل منطقة — مصدر واحد لكل الأرقام (لازم يكون معرّف قبل أي رسم للشاشات) */
 function commOf(o){
-  if(!o)return 0;
+  if(!o)return null;
   const z=(typeof ZONES!=='undefined'?ZONES:[]).find(x=>x.n===o.z);
-  if(!z)return 15;
-  return (z.cm==null?15:(z.cm|0));
+  if(!z||z.cm==null)return null;   /* مفيش عمولة متحددة للمنطقة → غير محدد، مش 15 */
+  return z.cm|0;
 }
 /* مصدر واحد لكل أرقام اليوم: نفس تعريف «النهاردة» في كل الشاشات */
 const isToday=o=>{const d=new Date(o&&o.ts||0),n=new Date();
   return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth()&&d.getDate()===n.getDate();};
 const sumAmt=list=>(list||[]).reduce((a,o)=>a+(o.amt||0),0);
-function commTotal(list){return (list||[]).reduce((a,o)=>a+commOf(o),0);}
+function commTotal(list){const a=(list||[]).map(commOf);if(a.some(v=>v==null))return null;return a.reduce((x,v)=>x+v,0);}
+const commLbl=v=>v==null?'غير محدد':money(v);
 /* سعر الشحن: بيتحدد من لوحة الإدارة (جدول zones). __ship = السعر الثابت، __all = طبّقه على كل المناطق */
 var SHIP_DEFAULT=15, SHIP_ALL=false, SHIP_ROW_ID=null, SHIP_ALL_ROW_ID=null;
-function shipFee(z){ if(SHIP_ALL)return SHIP_DEFAULT; return (z&&z.f>0)?z.f:SHIP_DEFAULT; }
+function shipFee(z){ if(SHIP_ALL)return SHIP_DEFAULT; return (z&&z.f>0)?z.f:null; }   /* مفيش سعر للمنطقة → null، مفيش 15 افتراضي */
+const feeLbl=z=>{const f=shipFee(z);return f==null?'غير متاح':money(f);};
 function shipLabel(z){ return SHIP_ALL?'التوصيل':('التوصيل ('+((z&&z.n)||'')+')'); }
 const PRODUCTS=[];   /* من الداتابيز بس */
 const COMM=15;
@@ -145,7 +147,7 @@ function renderSheet(){
   }
   const items=cartItems();
   if(!items.length){body.innerHTML='<div class="empty">السلة فاضية، ضيف أصناف الأول</div>';return;}
-  const f=st.form, zone0=ZONES[st.zone], fee=shipFee(zone0), total=subTotal()+fee;
+  const f=st.form, zone0=ZONES[st.zone], fee=shipFee(zone0), total=(fee==null?null:subTotal()+fee);
   body.innerHTML=items.map(i=>`<div class="ci"><span class="th">${i.e}</span>
       <div class="nm">${i.n}<small>${money(i.p)} × ${i.q}</small></div>
       <div class="qty"><button data-minus="${i.id}">−</button><b>${i.q}</b><button data-plus="${i.id}">+</button></div></div>`).join('')
@@ -173,8 +175,8 @@ function renderSheet(){
         <div class="payopt ${st.pay==='online'?'on':''}" data-pay="online"><span class="dot"></span><div>دفع أونلاين<small>فوري أو كارت</small></div></div>
       </div>
       <div class="tot"><span>المنتجات</span><span>${money(subTotal())}</span></div>
-      <div class="tot"><span id="feeLbl">${shipLabel(zone0)}</span><span id="feeVal">${money(fee)}</span></div>
-      <div class="tot big"><span>الإجمالي</span><span id="totVal">${money(total)}</span></div>
+      <div class="tot"><span id="feeLbl">${shipLabel(zone0)}</span><span id="feeVal">${fee==null?'غير متاح':money(fee)}</span></div>
+      <div class="tot big"><span>الإجمالي</span><span id="totVal">${total==null?'غير متاح':money(total)}</span></div>
       <div class="datacheck">
         <div class="dc-h">بياناتك صحيحة؟</div>
         <div class="dc-txt">راجع الاسم والموبايل والعنوان فوق. لو في حاجة غلط عدّلها الأول، وأي تعديل بيتحفظ في حسابك للأوردر الجاي.</div>
@@ -205,9 +207,9 @@ function renderSheet(){
   $('#zoneSel').onchange=e=>{
     st.zone=+e.target.value;const nf=shipFee(ZONES[st.zone]);
     $('#feeLbl').textContent=shipLabel(ZONES[st.zone]);
-    $('#feeVal').textContent=money(nf);
-    $('#totVal').textContent=money(subTotal()+nf);
-    toast('التوصيل لـ '+ZONES[st.zone].n+' · '+nf+' ج.م');
+    $('#feeVal').textContent=(nf==null?'غير متاح':money(nf));
+    $('#totVal').textContent=(nf==null?'غير متاح':money(subTotal()+nf));
+    toast(nf==null?('التوصيل لـ '+ZONES[st.zone].n+' مش متاح لسه — الإدارة بتحدد السعر'):('التوصيل لـ '+ZONES[st.zone].n+' · '+nf+' ج.م'));
   };
   $('#doConfirm').onclick=async()=>{
     const nm=(st.form.n||'').trim(), ph=(st.form.ph||'').replace(/\D/g,''), ad=(st.form.ad||'').trim(), lm=(st.form.lm||'').trim();
@@ -229,12 +231,16 @@ function renderSheet(){
       }
     }catch(e){}
     const nmFinal=nm.length>=2?nm:((ME&&ME.name&&String(ME.name).trim().length>=2)?String(ME.name).trim():'عميل');
-    const items2=cartItems(), z=ZONES[st.zone], tt=subTotal()+shipFee(z);
+    const items2=cartItems(), z=ZONES[st.zone];
+    if(!z){const e=$('#fErr');e.textContent='اختار منطقة التوصيل الأول';e.hidden=false;return;}
+    const feeNow=shipFee(z);
+    if(feeNow==null){const e=$('#fErr');e.textContent='التوصيل مش متاح لمنطقة '+z.n+' لسه — الإدارة بتحدد سعر التوصيل. اختار منطقة تانية أو جرّب بعدين.';e.hidden=false;return;}
+    const tt=subTotal()+feeNow;
     let num=(typeof newOrderId==='function')?newOrderId():String(Date.now()).slice(-6);
     const restName=items2.length?items2[0].c:'طلب';
     /* رقم التواصل على الأوردر حر: اللي العميل كتبه، ولو فاضي نستخدم رقم حسابه. مفيش أي شرط عليه. */
     const lp=(ph&&ph.length>=6)?ph:((typeof ME!=='undefined'&&ME&&ME.role==='customer')?ME.phone:'');
-    const ord={id:num,n:nmFinal,ph:lp,r:restName,a:z.n+' · '+ad+(lm?' · علامة مميزة: '+lm:''),z:z.n,amt:tt,fee:shipFee(z),pay:(st.pay==='cash'?'كاش':'أونلاين'),st:'new',cr:'',nt:((st.form.nt||'').trim()+(ph&&lp!==ph?' · رقم للتواصل: '+ph:'')).trim(),settled:false,ts:Date.now(),lat:(st.form.lat!=null?+st.form.lat:null),lng:(st.form.lng!=null?+st.form.lng:null),lblr:(st.form.lbl||''),items:items2.map(i=>({id:i.id,n:i.n,q:i.q,p:i.p}))};
+    const ord={id:num,n:nmFinal,ph:lp,r:restName,a:z.n+' · '+ad+(lm?' · علامة مميزة: '+lm:''),z:z.n,amt:tt,fee:feeNow,pay:(st.pay==='cash'?'كاش':'أونلاين'),st:'new',cr:'',nt:((st.form.nt||'').trim()+(ph&&lp!==ph?' · رقم للتواصل: '+ph:'')).trim(),settled:false,ts:Date.now(),lat:(st.form.lat!=null?+st.form.lat:null),lng:(st.form.lng!=null?+st.form.lng:null),lblr:(st.form.lbl||''),items:items2.map(i=>({id:i.id,n:i.n,q:i.q,p:i.p}))};
     const btn=$('#doConfirm');
     if(btn&&btn.dataset.busy)return;
     if(btn){btn.dataset.busy='1';btn.textContent='جاري إرسال الطلب…';}
@@ -270,7 +276,7 @@ function renderSheet(){
     if(!cu){cu={id:Date.now(),n:nm,ph:ph};CUSTOMERS.push(cu);}
     if(typeof DB!=='undefined'&&DB&&DB.rpc){try{DB.rpc('upsert_my_customer',{p_name:nm,p_phone:ph});}catch(e){}}
     st.cart={};
-    st.confirmed={no:num,total:tt,fee:shipFee(z),zone:z.n,courier:'',pay:st.pay,n:nmFinal,ph:(lp||ph),ad:z.n+' · '+ad,lm:lm,nt:(st.form.nt||'').trim()};
+    st.confirmed={no:num,total:tt,fee:feeNow,zone:z.n,courier:'',pay:st.pay,n:nmFinal,ph:(lp||ph),ad:z.n+' · '+ad,lm:lm,nt:(st.form.nt||'').trim()};
     if(btn)delete btn.dataset.busy;
     renderSheet();renderCartBar();renderProducts();renderCourier();if(typeof renderAdmin==='function')renderAdmin();
     toast('تم تأكيد الطلب ✓');
@@ -305,7 +311,7 @@ function courierDayFigures(){
   const done=today.filter(o=>o.st==='done');
   const cash=done.filter(o=>o.pay==='كاش').reduce((a,o)=>a+(o.amt||0),0);
   const comm=commTotal(done);
-  return {orders:today.length,delivered:done.length,cash:cash,commission:comm,net:cash-comm};
+  return {orders:today.length,delivered:done.length,cash:cash,commission:comm,net:(comm==null?null:cash-comm)};
 }
 function courierClose(){
   const f=courierDayFigures(), cl=myClosing();
@@ -316,8 +322,8 @@ function courierClose(){
       ${row('أوردرات النهاردة',use.orders)}
       ${row('اتسلّم',use.delivered)}
       ${row('كاش محصّل',money(use.cash))}
-      ${row('عمولتي',money(use.commission),'c')}
-      ${row('الصافي اللي عليّا للشركة',money(use.net),'t')}
+      ${row('عمولتي',commLbl(use.commission),'c')}
+      ${row('الصافي اللي عليّا للشركة',use.net==null?'غير محدد':money(use.net),'t')}
     </div>
     <p class="mp" style="margin-top:12px">${cl?'✅ التقفيلة اتقفلت من الإدارة · '+new Date(cl.closedAt||'').toLocaleString('ar-EG')+' — أرقام اليوم ثابتة ومش بتتغير.':'⏳ لسه مستنية تقفيل الإدارة. الأرقام دي بتتحسب من أوردراتك النهاردة بس.'}</p>
     <div class="m-acts"><button class="mbtn" onclick="closeModal()">تمام</button></div>`);
@@ -336,7 +342,7 @@ function renderCourier(){
     ['أوردرات النهاردة',today.length,''],
     ['اتسلّم',done.length,'t'],
     ['التحصيل (كاش)',money(coll),'t'],
-    ['عمولتي',money(commTotal(done)),'c']
+    ['عمولتي',commLbl(commTotal(done)),'c']
   ].map(([l,v,c])=>`<div class="kpi ${c}"><small>${l}</small><b>${v}</b></div>`).join('');
   const openN=today.filter(o=>o.st==='new'||o.st==='assigned'||o.st==='onway').length;
   $('#cOpen').textContent=openN+' مستنيين التسليم · '+done.length+' متحلّين';

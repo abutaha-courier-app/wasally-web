@@ -185,7 +185,7 @@ function renderACouriers(){
       const dn=ORDERS.filter(o=>o.cr===c.n&&o.st==='done').length;
       return `<tr><td><b>${esc(c.n)}</b>${courierMapBtn(c.n)}</td><td class="ltr">${esc(c.ph||'—')}</td>
       <td><button class="mbtn ${c.on?'ok2':''}" data-ct="${c.id}">${c.on?'متصل':'غير متصل'}</button></td>
-      <td>${open}</td><td>${dn}</td><td><b>${money(commTotal(ORDERS.filter(o=>o.cr===c.n&&o.st==='done')))}</b></td>
+      <td>${open}</td><td>${dn}</td><td><b>${commLbl(commTotal(ORDERS.filter(o=>o.cr===c.n&&o.st==='done')))}</b></td>
       <td class="acts2"><button class="mbtn" data-ce="${c.id}">تعديل</button><button class="mbtn danger" data-cd="${c.id}">حذف</button></td></tr>`;}).join('')}</tbody></table></div>${pager('couriers',pg)}</div>`;
   el.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{
     const c=COURIERS.find(x=>x.id===+b.dataset.ct);c.on=!c.on;

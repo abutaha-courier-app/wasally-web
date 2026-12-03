@@ -597,6 +597,8 @@ dialog.sheet button{min-height:46px}
 .prow b{font-size:13px}
 .prow small{color:var(--mut);font-size:11px}
 .hint.ok{color:#8ce39a;font-weight:700}
+.warnbox{margin:12px 0 0;padding:11px 14px;border-radius:12px;border:1px solid rgba(255,196,92,.45);background:rgba(255,196,92,.08);color:#ffd79a;font-size:12.5px;line-height:1.8}
+.warnbox b{color:#fff2d0}
 
 .iadd .mbtn{flex:0 0 auto;white-space:nowrap}
 
