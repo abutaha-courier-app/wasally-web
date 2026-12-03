@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <script>window.__errs=[];addEventListener('error',function(e){try{window.__errs.push((e.message||'')+' @'+String(e.filename||'').split('/').pop()+':'+e.lineno)}catch(_){}});addEventListener('unhandledrejection',function(e){try{window.__errs.push('promise: '+((e.reason&&e.reason.message)||e.reason))}catch(_){}});</script>
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="styles.css?v=1796281000">
+<link rel="stylesheet" href="styles.css?v=1796282000">
 <link rel="stylesheet" href="vendor/leaflet.css">
 </head>
 <body>
@@ -44,14 +44,13 @@
       <div class="logincard">
         <span class="logo big"><img src="logo.png" alt=""></span>
         <h2>دخول العميل</h2>
-        <p>اطلب أكل، مشروبات وبقالة · برقم موبايلك وكود 4 أرقام</p>
+        <p>اطلب أكل، مشروبات وبقالة من وصلي</p>
 
-        <label>رقم الموبايل<input class="ltr" id="cPhone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
-        <label>كود الدخول (4 أرقام)<input class="ltr" id="cCode" type="tel" inputmode="numeric" maxlength="4" placeholder="• • • •" autocomplete="one-time-code"></label>
+        <label>اسم المستخدم<input id="cUser" type="text" placeholder="رقم موبايلك أو إيميلك" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+        <label>كلمة السر<input id="cPass" type="password" placeholder="كلمة السر" autocomplete="current-password"></label>
         <div class="err" id="cErr" hidden></div>
         <button class="confirm" id="cLogin">دخول</button>
-        <div class="hint">لو انت مندوب اختار «تطبيق المندوب» من فوق</div>
-        <button class="adminkey" id="admKeyC" type="button">دخول الإدارة</button>
+        <div class="hint">نفس الشاشة لكل الحسابات — الدور بيتحدد من حسابك</div>
       </div>
     </div>
   </section>
@@ -62,14 +61,13 @@
       <div class="logincard">
         <span class="logo big"><img src="logo.png" alt=""></span>
         <h2>دخول المندوب</h2>
-        <p>برقم الموبايل وكلمة السر اللي الشركة ادتها لك</p>
+        <p>باسم المستخدم وكلمة السر اللي الشركة ادتها لك</p>
 
-        <label>رقم الموبايل<input class="ltr" id="kPhone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
-        <label>كلمة السر<input id="kPass" type="password" autocomplete="current-password"></label>
+        <label>اسم المستخدم<input id="kUser" type="text" placeholder="رقم موبايلك أو إيميلك" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+        <label>كلمة السر<input id="kPass" type="password" placeholder="كلمة السر" autocomplete="current-password"></label>
         <div class="err" id="kErr" hidden></div>
         <button class="confirm" id="kLogin">دخول</button>
-        <div class="hint">لو انت عميل اختار «تطبيق العميل» من فوق</div>
-        <button class="adminkey" id="admKeyK" type="button">دخول الإدارة</button>
+        <div class="hint">نفس الشاشة لكل الحسابات — الدور بيتحدد من حسابك</div>
       </div>
     </div>
   </section>
@@ -213,10 +211,10 @@
 <div class="toast" id="toast"></div>
 <script defer src="vendor/leaflet.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="app.min.js?v=1796281000"></script>
-<script src="admin.min.js?v=1796281000"></script>
-<script src="admin2.min.js?v=1796281000"></script>
-<script src="admin3.min.js?v=1796281000"></script>
-<script src="sync.min.js?v=1796281000"></script>
+<script src="app.min.js?v=1796282000"></script>
+<script src="admin.min.js?v=1796282000"></script>
+<script src="admin2.min.js?v=1796282000"></script>
+<script src="admin3.min.js?v=1796282000"></script>
+<script src="sync.min.js?v=1796282000"></script>
 </body>
 </html>

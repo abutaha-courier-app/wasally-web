@@ -222,7 +222,7 @@ async function afterLogin(){
   if(ME.role!=='customer')setTimeout(askNotif,1200);
 }
 function withTimeout(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);}
-async function appLogin(role,email,pw,allowSignup){
+async function appLogin(role,user,pw,allowSignup){
   const BTN={customer:'#cLogin',courier:'#kLogin',admin:'#doLogin'};
   const ERR={customer:'#cErr',courier:'#kErr',admin:'#aErr'};
   const btn=$(BTN[role]),errEl=$(ERR[role]);
@@ -232,19 +232,32 @@ async function appLogin(role,email,pw,allowSignup){
   if(errEl){errEl.hidden=true;errEl.textContent='';}
   if(btn){btn.disabled=true;btn.textContent='جاري الدخول…';}
   if(!DB){fail('مفيش اتصال بالسيرفر، اتأكد من الإنترنت وحاول تاني');return;}
-  let r=null;
-  try{r=await withTimeout(DB.auth.signInWithPassword({email,password:pw}),12000);}
-  catch(e){fail(e&&e.message==='timeout'?'السيرفر ماردّش على الدخول. اتأكد من الإنترنت وحاول تاني':'تعذّر تسجيل الدخول، حاول تاني');return;}
-  if(r.error&&allowSignup&&/invalid/i.test(r.error.message)){
-    let sg=null;
-    try{sg=await withTimeout(DB.auth.signUp({email,password:pw}),12000);}catch(e){fail('تعذّر إنشاء الحساب، حاول تاني');return;}
-    if(sg.error||!sg.data.session){fail(role==='customer'?'الكود غلط لرقم الموبايل ده':'بيانات الدخول غلط');return;}
-    r={data:sg.data,error:null};
+  const u=String(user||'').trim().toLowerCase();
+  const ph=u.replace(/\D/g,'');
+  const isPhone=/^01\d{9}$/.test(ph);
+  /* اسم المستخدم ممكن يكون إيميل أو رقم موبايل — بنجرب الاحتمالات بالترتيب */
+  const emails=u.indexOf('@')>=0?[u]
+    :(isPhone?(role==='courier'?['c'+ph+'@wasally.app',ph+'@wasally.app']:[ph+'@wasally.app','c'+ph+'@wasally.app'])
+      :[u+'@wasally.app',u]);
+  const pws=[pw];
+  if(isPhone&&/^\d{4}$/.test(pw))pws.push('w'+pw+ph); /* توافق مع حسابات العميل القديمة (كود 4 أرقام) */
+  let r=null,badCreds=false;
+  for(const em of emails){
+    for(const p of pws){
+      let t=null;
+      try{t=await withTimeout(DB.auth.signInWithPassword({email:em,password:p}),12000);}
+      catch(e){ if(e&&e.message==='timeout'){fail('السيرفر ماردّش على الدخول. اتأكد من الإنترنت وحاول تاني');return;} }
+      if(t&&!t.error&&t.data&&t.data.session){r=t;break;}
+      if(t&&t.error&&/invalid/i.test(t.error.message||''))badCreds=true;
+    }
+    if(r)break;
   }
-  if(r.error||!r.data.session){
-    fail(role==='admin'?'كلمة السر غلط. اتأكد من البريد الإلكتروني وكلمة السر'
-      :(role==='courier'?'كلمة السر غلط. اتأكد من رقم الموبايل وكلمة السر':'بيانات الدخول غلط، حاول تاني'));
-    return;}
+  if(!r&&allowSignup&&badCreds&&isPhone){
+    let sg=null;
+    try{sg=await withTimeout(DB.auth.signUp({email:emails[0],password:pw}),12000);}catch(e){fail('تعذّر إنشاء الحساب، حاول تاني');return;}
+    if(sg&&!sg.error&&sg.data&&sg.data.session)r={data:sg.data,error:null};
+  }
+  if(!r||!r.data||!r.data.session){fail('اسم المستخدم أو كلمة السر غلط');return;}
   let me=null;
   try{me=meFrom(r.data.session);}catch(e){}
   if(!me){fail('الحساب ده مش مظبوط، كلّم الإدارة');return;}

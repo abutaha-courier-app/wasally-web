@@ -412,7 +412,6 @@ function guardRoute(){
 }
 window.addEventListener('hashchange',()=>{setTimeout(guardRoute,0);});
 /* دخول الإدارة من أي شاشة دخول (عميل أو مندوب) — من غير تاب ظاهر للناس */
-['#admKeyC','#admKeyK'].forEach(sel=>{const b=$(sel);if(b)b.onclick=()=>show('admin');});
 (function(){const b=$('#admBack');if(b)b.onclick=()=>show('customer');})();
 function goto(v){
   if(v==='customer'&&!auth.customer)v='clogin';
@@ -421,18 +420,18 @@ function goto(v){
   if(v==='myorders'&&!auth.customer)v='clogin';
   show(v);
 }
-const okPhone=s=>/^01\d{9}$/.test(s);
+/* دخول موحّد: اسم المستخدم (موبايل أو إيميل) + كلمة السر — والدور بيتحدد من الحساب */
 $('#cLogin').onclick=()=>{
-  const ph=$('#cPhone').value.replace(/\s/g,''), cd=$('#cCode').value.trim();
-  if(!okPhone(ph)){toast('اكتب رقم موبايل مصري صحيح · 11 رقم');return;}
-  if(!/^\d{4}$/.test(cd)){toast('اكتب كود الدخول · 4 أرقام');return;}
-  appLogin('customer',ph+'@wasally.app','w'+cd+ph,true);
+  const u=$('#cUser').value.trim(), pw=$('#cPass').value;
+  if(u.length<3){toast('اكتب اسم المستخدم');return;}
+  if(!pw){toast('اكتب كلمة السر');return;}
+  appLogin('customer',u,pw,true);
 };
 $('#kLogin').onclick=()=>{
-  const ph=$('#kPhone').value.replace(/\s/g,''), pw=$('#kPass').value;
-  if(!okPhone(ph)){toast('اكتب رقم موبايل المندوب · 11 رقم');return;}
-  if(pw.length<6){toast('اكتب كلمة السر');return;}
-  appLogin('courier','c'+ph+'@wasally.app',pw,false);
+  const u=$('#kUser').value.trim(), pw=$('#kPass').value;
+  if(u.length<3){toast('اكتب اسم المستخدم');return;}
+  if(!pw){toast('اكتب كلمة السر');return;}
+  appLogin('courier',u,pw,false);
 };
 $('#doLogin').onclick=()=>{
   const em=$('#aEmail').value.trim().toLowerCase(), pw=$('#aPass').value;
