@@ -351,14 +351,14 @@ function renderCourier(){
     ['أوردرات النهاردة',ORDERS.length,''],
     ['اتسلّم',done.length,'t'],
     ['التحصيل',money(coll),'t'],
-    ['عمولتي',money(done.length*15),'c']
+    ['عمولتي',money(commTotal(done)),'c']
   ].map(([l,v,c])=>`<div class="kpi ${c}"><small>${l}</small><b>${v}</b></div>`).join('');
   $('#cOpen').textContent=ORDERS.filter(o=>o.st==='new').length+' مستنيين التسليم · '+ORDERS.filter(o=>o.st!=='new').length+' متحلّين';
   $('#cOrders').innerHTML=ORDERS.map(o=>`
     <div class="ocard is-${o.st}">
       <div class="oh"><span class="oid">أوردر رقم ${o.id}</span><span class="st ${o.st}">${STLBL[o.st]}</span></div>
       <div class="oname">${o.n}</div>
-      <div class="ostops"><span>🏪 استلام من: ${o.r}</span><span>🏠 تسليم: ${o.a}</span>${o.ph?`<span>📞 ${o.ph}</span>`:''}<span>💵 ${o.pay} · ${money(o.amt)}</span>${(o.lat!=null&&o.lng!=null)?`<span>📍 ${(+o.lat).toFixed(5)}, ${(+o.lng).toFixed(5)} · <a href="https://www.openstreetmap.org/?mlat=${o.lat}&mlon=${o.lng}#map=17/${o.lat}/${o.lng}" target="_blank" style="color:#e8b944">ملاحة</a></span>`:''}</div>
+      <div class="ostops"><span>🏪 استلام من: ${o.r}</span><span>🏠 تسليم: ${o.a}</span>${o.ph?`<span>📞 ${o.ph}</span>`:''}<span>💵 ${o.pay} · ${money(o.amt)}</span>${o.st==='done'?`<span>🧾 عمولتك: ${money(commOf(o))}</span>`:''}${(o.lat!=null&&o.lng!=null)?`<span>📍 ${(+o.lat).toFixed(5)}, ${(+o.lng).toFixed(5)} · <a href="https://www.openstreetmap.org/?mlat=${o.lat}&mlon=${o.lng}#map=17/${o.lat}/${o.lng}" target="_blank" style="color:#e8b944">ملاحة</a></span>`:''}</div>
       <div class="ofoot"><span class="amt">${money(o.amt)}</span>
         <div class="acts">${(o.st==='new'||o.st==='assigned')?`<button class="go" data-st="onway" data-id="${o.id}">🛵 بدء التوصيل</button>`:''}<button class="ok" data-st="done" data-id="${o.id}">تم التسليم</button>
         <button class="wa" data-st="late" data-id="${o.id}">تأجيل</button>

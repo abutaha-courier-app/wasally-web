@@ -10,10 +10,19 @@ const mapOrder=o=>({id:String(o.id),n:o.name,ph:o.phone,a:o.address,z:o.zone,r:o
   ts:o.ts?new Date(o.ts).getTime():Date.now(),lat:(o.lat==null?null:+o.lat),lng:(o.lng==null?null:+o.lng),lblr:o.location_label||''});
 const mapProduct=p=>({id:p.id,n:p.name,c:p.restaurant,cat:p.category,p:p.price|0,e:p.emoji,img:p.image||'',d:p.description||''});
 const mapRest=r=>({id:r.id,n:r.name,e:r.emoji,r:r.rating,t:r.type,img:r.photo||'',ph:r.phone||'',area:r.area||''});
-const mapZone=z=>({id:z.id,n:z.name,f:z.fee|0});
+const mapZone=z=>({id:z.id,n:z.name,f:z.fee|0,cm:(z.commission==null?15:z.commission|0)});
 const mapCourier=c=>({id:c.id,n:c.name,ph:c.phone||'',on:!!c.online,s:''});
 const mapCustomer=c=>({id:c.id,n:c.name,ph:c.phone});
 const replaceArr=(arr,rows)=>{arr.splice(0,arr.length,...rows);};
+
+/* ---- عمولة المندوب: مصدر واحد لكل الأرقام (أدمن ومندوب) ----
+   العمولة لكل منطقة، والقيمة اللي الأدمن بيحددها في شاشة المناطق. */
+function commOf(o){
+  if(!o)return 0;
+  const z=(typeof ZONES!=='undefined')?ZONES.find(x=>x.n===o.z):null;
+  return z?(z.cm|0):0;
+}
+function commTotal(list){return (list||[]).reduce((a,o)=>a+commOf(o),0);}
 STLBL.assigned='اتوزّع';STLBL.onway='في الطريق';STLBL.cancel=STLBL.cancel||'ملغي';
 if(typeof ASTL!=='undefined'){ASTL.assigned='اتوزّع';ASTL.onway='في الطريق';}
 

@@ -3,7 +3,7 @@ const act=o=>o.st!=='cancel'&&o.st!=='rej';
 function fin(){
   const O=ORDERS, D=O.filter(o=>o.st==='done');
   const rev=D.reduce((a,o)=>a+o.amt,0), fees=D.reduce((a,o)=>a+(o.fee||0),0);
-  const comm=D.length*COMM;
+  const comm=commTotal(D);
   const pipeline=O.filter(o=>o.st==='new'||o.st==='late').reduce((a,o)=>a+o.amt,0);
   const cashOut=D.filter(o=>o.pay==='كاش'&&!o.settled).reduce((a,o)=>a+o.amt,0);
   const cour=D.reduce((m,o)=>{const k=o.cr||'بدون مندوب';(m[k]=m[k]||{n:k,done:0,amt:0,cash:0,cashU:0,unC:0,unO:0});
@@ -15,7 +15,7 @@ function fin(){
     m[k].orders++;m[k].sales+=o.amt-(o.fee||0);return m;},{});
   const t0=new Date();t0.setHours(0,0,0,0);const T=t0.getTime(),D7=T-7*864e5,D30=T-30*864e5;
   const win=w=>{const d=O.filter(o=>(o.ts||0)>=w);const dd=d.filter(o=>o.st==='done');
-    return {orders:d.filter(act).length,rev:dd.reduce((a,o)=>a+o.amt,0),fees:dd.reduce((a,o)=>a+(o.fee||0),0),comm:dd.length*COMM};};
+    return {orders:d.filter(act).length,rev:dd.reduce((a,o)=>a+o.amt,0),fees:dd.reduce((a,o)=>a+(o.fee||0),0),comm:commTotal(dd)};};
   return {rev,fees,comm,net:rev-comm,pipeline,cashOut,cour:Object.values(cour).sort((a,b)=>b.amt-a.amt),
     part:Object.values(part).sort((a,b)=>b.sales-a.sales),today:win(T),week:win(D7),month:win(D30),
     doneCount:D.length};
@@ -26,14 +26,15 @@ function recon(){
   const c1=[Object.values(byCour).reduce((a,b)=>a+b,0),D.reduce((a,o)=>a+o.amt,0)];
   const partSum=O.filter(act).reduce((a,o)=>a+(o.amt-(o.fee||0)),0);
   const c2=[partSum,O.filter(act).reduce((a,o)=>a+o.amt,0)-O.filter(act).reduce((a,o)=>a+(o.fee||0),0)];
-  const commCour=D.length;const c3=[commCour*COMM,D.length*COMM];
+  const c3=[commTotal(D),D.reduce((a,o)=>a+commOf(o),0)];
   const cashUn=D.filter(o=>o.pay==='كاش'&&!o.settled);
-  const courOwed=cashUn.reduce((a,o)=>a+(o.amt-COMM),0)-D.filter(o=>o.pay!=='كاش'&&!o.settled).length*COMM;
-  const c4=[courOwed,cashUn.reduce((a,o)=>a+o.amt,0)-COMM*(cashUn.length+D.filter(o=>o.pay!=='كاش'&&!o.settled).length)];
+  const commUn=commTotal(D.filter(o=>!o.settled));
+  const courOwed=cashUn.reduce((a,o)=>a+o.amt,0)-commUn;
+  const c4=[courOwed,cashUn.reduce((a,o)=>a+o.amt,0)-commTotal(D.filter(o=>!o.settled))];
   const c5=[D.reduce((a,o)=>a+(o.amt-(o.fee||0)),0),D.reduce((a,o)=>a+o.amt,0)-D.reduce((a,o)=>a+(o.fee||0),0)];
   const lines=[['إجمالي توريدات المناديب = إيراد الشركة',c1],
     ['مبيعات الشركاء = الطلبات ناقص التوصيل',c2],
-    ['عمولات المناديب = عدد التسليمات × '+COMM,c3],
+    ['عمولات المناديب = مجموع عمولة كل أوردر حسب منطقته',c3],
     ['كاش المناديب المعلّق = الكاش غير المصفّى',c4],
     ['صافي مبيعات التسليم = الإيراد ناقص رسوم التوصيل',c5]];
   const res=lines.map(([t,[a,b]])=>({t,a,b,ok:a===b}));
@@ -53,7 +54,7 @@ function renderAMoney(){
     <div class="kpi a"><small>طلبات في الطريق (قيمة)</small><b>${money(F.pipeline)}</b></div>
     <div class="kpi a"><small>كاش معلّق عند المناديب</small><b>${money(F.cashOut)}</b></div>
     <div class="kpi"><small>تسليمات</small><b>${F.doneCount}</b></div>
-    <div class="kpi"><small>عمولة/تسليم</small><b>${COMM} ج.م</b></div>
+    <div class="kpi"><small>عمولات المناديب</small><b>${money(F.comm)}</b></div>
   </div>
   <div class="card"><div class="card-h"><b>الملخصات</b><small>اليوم / 7 أيام / 30 يوم</small></div>
     <div class="tablewrap"><table class="at"><thead><tr><th></th><th>طلبات</th><th>إيراد</th><th>توصيل</th><th>عمولات</th></tr></thead><tbody>
@@ -74,8 +75,8 @@ function renderMoneyCouriers(F){
   const tb=$('#atab-money .card:nth-of-type(2) tbody');
   if(!tb)return;
   tb.innerHTML=F.cour.map(c=>{
-    const comm=c.done*COMM;
-    const owed=c.cashU-COMM*(c.unC+c.unO);
+    const comm=commTotal(ORDERS.filter(o=>o.cr===c.n&&o.st==='done'));
+    const owed=c.cashU-commTotal(ORDERS.filter(o=>o.cr===c.n&&o.st==='done'&&!o.settled));
     return `<tr class="rlink" data-mc="${esc(c.n)}"><td><b>${esc(c.n)}</b></td><td>${c.done}</td>
     <td><b>${money(c.amt)}</b></td><td>${money(comm)}</td><td><b>${money(owed)}</b></td>
     <td class="acts2"><button class="mbtn" data-stl="${esc(c.n)}">تصفية</button></td></tr>`;}).join('');
