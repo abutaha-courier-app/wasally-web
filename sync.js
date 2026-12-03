@@ -414,13 +414,13 @@ function locationHelpModal(){
   const c=$('#goClose');if(c)c.onclick=closeModal;
 }
 async function setOnline(want){
+  /* مفيش أي شرط موقع: المفتاح بيشتغل من غير إذن. الموقع اختياري للخريطة بس */
   if(!DB||!ME||ME.role!=='courier')return false;
-  if(want){
-    const p=await geoPerm();
-    if(p==='denied'||p==='unsupported'){locationHelpModal();return false;}
-    if(p!=='granted'){toast('مش قادرين نقرأ موقعك دلوقتي · جرّب تاني');return false;}
+  try{
+    const r=await DB.rpc('set_my_online',{p_online:!!want});
+    if(r&&r.error){toast('مش قادرين نغيّر حالتك · جرّب تاني');return false;}
+    if(r&&r.data===false){toast('حسابك مش مربوط بمندوب — كلّم الإدارة');return false;}
   }
-  try{const r=await DB.rpc('set_my_online',{p_online:!!want});if(r&&r.error){toast('مش قادرين نغيّر حالتك · جرّب تاني');return false;}}
   catch(e){toast('مش قادرين نغيّر حالتك · جرّب تاني');return false;}
   const row=myCourierRow();if(row)row.on=!!want;
   if(want)startShare(SHARE.order||'',true);
