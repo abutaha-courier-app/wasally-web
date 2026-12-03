@@ -380,7 +380,8 @@ function closeSheet(){
 
 function renderCourier(){
   /* أرقام المندوب = أوردراته هو بس، النهاردة بس، من نفس مصدر الحسابات (commOf) */
-  const mine=ORDERS.filter(o=>!ME||!ME.courier||o.cr===ME.courier);
+  const myC=(typeof ME!=='undefined'&&ME&&ME.courier)?ME.courier:'';
+  const mine=myC?ORDERS.filter(o=>o.cr===myC):ORDERS;
   const today=mine.filter(isToday);
   const done=today.filter(o=>o.st==='done');
   const coll=done.filter(o=>o.pay==='كاش').reduce((a,o)=>a+(o.amt||0),0);
