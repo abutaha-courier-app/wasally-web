@@ -4,6 +4,20 @@ const SUPA_KEY='sb_publishable_jtWPPDaAZwV40sO_3AmaTg_WuyaLVkN';
 let DB=null, SYNC_ON=false, ME=null, LOCS=[];
 try{ if(window.supabase) DB=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,lock:(name,to,fn)=>fn()}}); }catch(e){ DB=null; }
 
+/* ---- الجلسة: بتتحفظ نسخة عندنا + بتترجع من نسخة المتصفح أو من التطبيق ----
+   الهدف: الدخول يفضل شغال مهما حصل (خلفية، إغلاق، تشغيل من جديد)، ومينتهيش غير بالخروج اليدوي. */
+const SESS_KEY='w_sess';
+function saveSess(s){try{if(!s||!s.access_token)return;localStorage.setItem(SESS_KEY,JSON.stringify({a:s.access_token,r:s.refresh_token,e:(s.user&&s.user.email)||'',x:s.expires_at||0}));}catch(e){}}
+function readSess(){try{return JSON.parse(localStorage.getItem(SESS_KEY)||'null');}catch(e){return null;}}
+function bridgeSess(){try{if(window.WasallyBridge&&WasallyBridge.getAuth){const j=JSON.parse(WasallyBridge.getAuth()||'null');if(j&&j.access_token&&j.refresh_token)return {a:j.access_token,r:j.refresh_token,e:j.email||'',x:j.expires_at||0};}}catch(e){}return null;}
+async function restoreSession(){
+  try{const cur=await DB.auth.getSession();if(cur&&cur.data&&cur.data.session){saveSess(cur.data.session);return cur.data.session;}}catch(e){}
+  const cands=[readSess(),bridgeSess()].filter(Boolean);
+  for(const c of cands){
+    try{const r=await DB.auth.setSession({access_token:c.a,refresh_token:c.r});if(r&&r.data&&r.data.session){saveSess(r.data.session);return r.data.session;}}catch(e){}
+  }
+  return null;
+}
 const mapOrder=o=>({id:String(o.id),n:o.name,ph:o.phone,a:o.address,z:o.zone,r:o.restaurant,
   amt:o.amount|0,fee:o.fee|0,pay:o.pay,st:o.status,cr:o.courier||'',nt:o.note||'',settled:!!o.settled,
   lm:o.landmark||'',items:Array.isArray(o.items)?o.items:[],dlvAt:o.delivered_at?Date.parse(o.delivered_at):null,
@@ -211,6 +225,7 @@ async function appLogin(role,email,pw,allowSignup){
   try{me=meFrom(r.data.session);}catch(e){}
   if(!me){fail('الحساب ده مش مظبوط، كلّم الإدارة');return;}
   ME=me;SEEN=null;
+  try{saveSess(r.data.session);}catch(e){}
   try{await afterLogin();}catch(e){console.warn('afterLogin',e);}
   try{const stuck=document.querySelector('#v-clogin.on,#v-klogin.on,#v-admin.on');if(stuck)show(ROLE_VIEW[me.role]);}catch(e){}
   reset();
@@ -221,6 +236,7 @@ async function authSignOut(){
   stopShare();unsubscribe();
   try{if(window.WasallyBridge&&WasallyBridge.onLogout)WasallyBridge.onLogout();}catch(e){}
   try{if(DB)await DB.auth.signOut();}catch(e){}
+  try{localStorage.removeItem(SESS_KEY);}catch(e){}
   ME=null;SEEN=null;Object.keys(auth).forEach(k=>auth[k]=false);
   replaceArr(ORDERS,[]);replaceArr(COURIERS,[]);replaceArr(CUSTOMERS,[]);LOCS=[];
   renderAllViews();
@@ -306,9 +322,9 @@ function renderAMap(){
   try{
     try{renderAllViews();}catch(e){}
     await loadCatalog();renderAllViews();
-    const {data}=await DB.auth.getSession();
-    if(data&&data.session){
-      ME=meFrom(data.session);
+    const sess=await restoreSession();
+    if(sess){
+      ME=meFrom(sess);
       const h=location.hash||'';
       const home={customer:['','#welcome','#customer','#clogin'],courier:['#courier','#klogin'],admin:['#admin','#admin-dash']}[ME.role]||[];
       auth[ME.role]=true;await syncLoad();subscribe();bridgeAuth();
@@ -316,7 +332,23 @@ function renderAMap(){
     }else{ const b=$('#syncChip'); if(b){b.textContent='● مباشر · متزامن';b.classList.add('live');} }
   }catch(e){console.warn('init',e);}
 })();
-DB&&DB.auth.onAuthStateChange((ev,s)=>{if(ME&&s){ME.token=s.access_token;ME.refresh=s.refresh_token;ME.exp=s.expires_at;if(ev==='TOKEN_REFRESHED')bridgeAuth();}});
+DB&&DB.auth.onAuthStateChange((ev,s)=>{
+  if(s)saveSess(s);
+  if(ME&&s){ME.token=s.access_token;ME.refresh=s.refresh_token;ME.exp=s.expires_at;if(ev==='TOKEN_REFRESHED'||ev==='SIGNED_IN')bridgeAuth();}
+});
+
+/* رجوع التطبيق من الخلفية: نجدّد التوكن فورًا ونحفظ النسخة، عشان مفيش جلسة تضيع */
+document.addEventListener('visibilitychange',async()=>{
+  if(document.visibilityState!=='visible'||!DB||!ME)return;
+  try{
+    const g=await DB.auth.getSession();
+    if(g&&g.data&&g.data.session){saveSess(g.data.session);ME.token=g.data.session.access_token;ME.refresh=g.data.session.refresh_token;ME.exp=g.data.session.expires_at;bridgeAuth();}
+    else{
+      const r=await DB.auth.refreshSession();
+      if(r&&r.data&&r.data.session){saveSess(r.data.session);ME.token=r.data.session.access_token;ME.refresh=r.data.session.refresh_token;ME.exp=r.data.session.expires_at;bridgeAuth();}
+    }
+  }catch(e){}
+});
 
 /* ---- تحديث تلقائي كل 15 ثانية (بجانب الريلتايم) للأدمن والمندوب ---- */
 setInterval(async()=>{
