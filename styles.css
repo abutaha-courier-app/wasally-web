@@ -591,6 +591,13 @@ dialog.sheet button{min-height:46px}
 .irow .ip{color:#e8b944;font-weight:800;min-width:70px;text-align:end}
 .ihint{font-size:11.5px;color:var(--mut);padding:4px 2px}
 
+/* ===== طلبات كلمة السر ===== */
+.prow{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:9px 12px;border:1px solid var(--line2);
+  border-radius:12px;background:rgba(255,255,255,.03);margin-bottom:8px;flex-wrap:wrap}
+.prow b{font-size:13px}
+.prow small{color:var(--mut);font-size:11px}
+.hint.ok{color:#8ce39a;font-weight:700}
+
 .iadd .mbtn{flex:0 0 auto;white-space:nowrap}
 
 /* ===== رسالة ترحيب مؤقتة ===== */

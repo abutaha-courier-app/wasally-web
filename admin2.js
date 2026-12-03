@@ -205,19 +205,51 @@ function courForm(id){
   const c=openModal(`<div class="m-h"><b>${cu?'تعديل مندوب':'إضافة مندوب'}</b><button class="x" onclick="closeModal()">✕</button></div>
     ${fld('الاسم',`<input id="mN" value="${cu?esc(cu.n):''}">`)}
     ${fld('الموبايل',`<input id="mPh" class="ltr" inputmode="numeric" maxlength="11" value="${cu?esc(cu.ph||''):''}">`)}
+    ${cu?'':fld('اسم المستخدم للدخول',`<input id="mUser" class="ltr" autocapitalize="none" spellcheck="false" placeholder="رقم الموبايل">`)}
+    ${cu?'':fld('كلمة السر',`<input id="mPw" class="ltr" type="text" autocomplete="new-password" placeholder="6 حروف على الأقل">`)}
+    ${cu?'':'<div class="ihint">المندوب بيدخل بنفس اسم المستخدم وكلمة السر دول — الحساب بيتعمل دلوقتي.</div>'}
     <div class="err" id="mErr" hidden></div>
     <div class="m-acts"><button class="confirm" id="mSave">${cu?'حفظ':'إضافة'}</button></div>`);
-  c.querySelector('#mSave').onclick=()=>{
-    const v=k=>c.querySelector(k).value.trim();
+  c.querySelector('#mSave').onclick=async()=>{
+    const v=k=>{const el=c.querySelector(k);return el?el.value.trim():'';};
     const nm=v('#mN'),ph=v('#mPh').replace(/\D/g,'');
-    let msg='';if(nm.length<3)msg='اكتب الاسم';else if(ph&&!/^01\d{9}$/.test(ph))msg='رقم غير صحيح';
-    if(msg){const e=c.querySelector('#mErr');e.textContent=msg;e.hidden=false;return;}
+    const un=(v('#mUser')||ph).replace(/\s/g,''),pw=v('#mPw');
+    const bad=m=>{const e=c.querySelector('#mErr');e.textContent=m;e.hidden=false;};
+    if(nm.length<3)return bad('اكتب الاسم');
+    if(!cu&&!/^01\d{9}$/.test(ph))return bad('رقم الموبايل لازم 11 رقم ويبدأ بـ 01');
+    if(cu&&ph&&!/^01\d{9}$/.test(ph))return bad('رقم غير صحيح');
     if(cu){const old=cu.n;cu.n=nm;cu.ph=ph;dbUpd('couriers',{id:cu.id},{name:nm,phone:ph});
-      if(old!==nm){ORDERS.forEach(o=>{if(o.cr===old)o.cr=nm;});dbUpd('orders',{courier:old},{courier:nm});}}
-    else{const nc={id:Date.now(),n:nm,ph:ph,on:true,s:''};COURIERS.push(nc);
-      dbIns('couriers',{name:nm,phone:ph,online:true}).then(()=>syncLoad());}
-    closeModal();toast('تم');renderAdmin();renderCourier();
+      if(old!==nm){ORDERS.forEach(o=>{if(o.cr===old)o.cr=nm;});dbUpd('orders',{courier:old},{courier:nm});}
+      closeModal();toast('تم');renderAdmin();renderCourier();return;}
+    if(un.length<4)return bad('اكتب اسم مستخدم للدخول');
+    if(pw.length<6)return bad('كلمة السر 6 حروف على الأقل');
+    const btn=c.querySelector('#mSave');btn.disabled=true;const lbl=btn.textContent;btn.textContent='بنعمل الحساب…';
+    const res=await createCourierAccount({name:nm,phone:ph,user:un,pw:pw});
+    btn.disabled=false;btn.textContent=lbl;
+    if(!res||!res.ok)return bad((res&&res.msg)||'مش قادرين نعمل الحساب');
+    try{await syncLoad();}catch(e){}
+    closeModal();toast('المندوب اتضاف وحساب الدخول جاهز');renderAdmin();renderCourier();
   };
+}
+/* إنشاء حساب دخول للمندوب: signup على سوبابيز + ربط الدور وصف المندوب */
+async function createCourierAccount(o){
+  if(typeof DB==='undefined'||!DB)return {ok:false,msg:'مفيش اتصال بالسيرفر'};
+  const em=(o.user.indexOf('@')>=0)?o.user.toLowerCase():((o.user.replace(/\D/g,'')||o.user)+'@wasally.app');
+  let uid=null;
+  try{
+    const r=await fetch(SUPA_URL+'/auth/v1/signup',{method:'POST',headers:{'apikey':SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:em,password:o.pw})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){
+      const t=JSON.stringify(j||{});
+      return {ok:false,msg:(/already|registered|exists/i.test(t)?'اسم المستخدم ده مستخدم بالفعل · جرّب غيره':'مش قادرين ننشئ الحساب · جرّب تاني')};
+    }
+    uid=j&&j.user&&j.user.id;
+  }catch(e){return {ok:false,msg:'مش قادرين ننشئ الحساب · اتأكد من النت'};}
+  if(!uid)return {ok:false,msg:'الحساب اتعمل بس مش مأكد · جرّب تاني'};
+  try{await DB.rpc('admin_set_role',{p_uid:uid,p_role:'courier',p_courier:o.name});}catch(e){}
+  const r2=await dbIns('couriers',{name:o.name,phone:o.phone,user_id:uid,online:false});
+  if(r2&&r2.error)return {ok:false,msg:'الحساب اتعمل بس صف المندوب مش اتسجل · جرّب تاني'};
+  return {ok:true,uid:uid};
 }
 let CUSTQ='';
 function renderACusts(){
@@ -225,7 +257,8 @@ function renderACusts(){
   const list=CUSTOMERS.filter(cu=>{const q=CUSTQ.trim();if(!q)return true;
     return String(cu.n||'').indexOf(q)>=0||String(cu.ph||'').indexOf(q)>=0;});
   const pg=pgSlice('custs',list);
-  el.innerHTML=`<div class="card"><div class="card-h"><b>العملاء (${list.length}${CUSTQ?(' من '+CUSTOMERS.length):''})</b>
+  el.innerHTML=`<div class="card"><div class="card-h"><b>طلبات كلمة السر</b><small>اللي جاية من شاشة الدخول</small></div><div id="pwdResetsBox" class="ihint">بنحمّل…</div></div>
+    <div class="card"><div class="card-h"><b>العملاء (${list.length}${CUSTQ?(' من '+CUSTOMERS.length):''})</b>
     <button class="btn" id="addCust">+ عميل</button></div>
     <div class="ofilters"><input class="osearch" id="custQ" placeholder="ابحث بالاسم أو رقم الموبايل" value="${esc(CUSTQ)}"></div>
     <div class="tablewrap"><table class="at"><thead><tr><th>الاسم</th><th>الموبايل</th><th>طلبات</th><th>إجمالي</th><th></th></tr></thead>
@@ -247,6 +280,38 @@ function renderACusts(){
       CUSTOMERS.splice(CUSTOMERS.indexOf(cu),1);dbDel('customers',{id:cu.id});toast('اتحذف');renderAdmin();});});
   bindPager(el,'custs',renderACusts);
   $('#addCust').onclick=()=>custForm(null);
+  loadPwdResets();
+}
+/* ===== طلبات استرجاع كلمة السر (مفيش إيميل في النظام: الأدمن بيعيّن كلمة سر جديدة) ===== */
+function loadPwdResets(){
+  const box=document.getElementById('pwdResetsBox');if(!box)return;
+  if(typeof DB==='undefined'||!DB){box.textContent='مفيش اتصال بالسيرفر';return;}
+  DB.from('pwd_resets').select('id,ident,created_at').eq('status','pending').order('created_at',{ascending:false}).limit(30)
+    .then(r=>{
+      const b=document.getElementById('pwdResetsBox');if(!b)return;
+      if(!r||r.error){b.textContent='مش قادرين نقرأ الطلبات دلوقتي';return;}
+      const rows=r.data||[];
+      if(!rows.length){b.innerHTML='<div class="ihint">مفيش طلبات دلوقتي</div>';return;}
+      b.innerHTML=rows.map(x=>`<div class="prow"><b class="ltr">${esc(x.ident)}</b><small>${esc(String(x.created_at||'').slice(0,16).replace('T',' '))}</small><button class="mbtn" data-pr="${esc(x.ident)}">تعيين كلمة سر</button></div>`).join('');
+      b.querySelectorAll('[data-pr]').forEach(btn=>btn.onclick=()=>pwdResetForm(btn.dataset.pr));
+    }).catch(()=>{const b=document.getElementById('pwdResetsBox');if(b)b.textContent='مش قادرين نقرأ الطلبات دلوقتي';});
+}
+function pwdResetForm(ident){
+  const c=openModal(`<div class="m-h"><b>كلمة سر جديدة</b><button class="x" onclick="closeModal()">✕</button></div>
+    <div class="ihint">الحساب: <b class="ltr">${esc(ident)}</b></div>
+    ${fld('كلمة السر الجديدة',`<input id="mPw" class="ltr" type="text" autocomplete="new-password" placeholder="6 حروف على الأقل">`)}
+    <div class="err" id="mErr" hidden></div>
+    <div class="m-acts"><button class="confirm" id="mSave">حفظ وتعليم الطلب كتم</button></div>`);
+  c.querySelector('#mSave').onclick=async()=>{
+    const pw=c.querySelector('#mPw').value.trim();
+    const bad=m=>{const e=c.querySelector('#mErr');e.textContent=m;e.hidden=false;};
+    if(pw.length<6)return bad('كلمة السر 6 حروف على الأقل');
+    const btn=c.querySelector('#mSave');btn.disabled=true;const lbl=btn.textContent;btn.textContent='بنحفظ…';
+    const res=(typeof adminResetPassword==='function')?await adminResetPassword(ident,pw):{ok:false,msg:'مش متاح'};
+    btn.disabled=false;btn.textContent=lbl;
+    if(!res||!res.ok)return bad((res&&res.msg)||'مش قادرين نغيّر كلمة السر');
+    closeModal();toast('كلمة السر اتغيّرت — بلّغ صاحب الحساب بيها');renderACusts();
+  };
 }
 function custForm(id){
   const cu=id?CUSTOMERS.find(x=>x.id===id):null;

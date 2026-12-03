@@ -258,6 +258,24 @@ async function afterLogin(){
   if(ME.role!=='customer')setTimeout(askNotif,1200);
 }
 function withTimeout(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);}
+/* طلب استرجاع كلمة سر: بيتسجل للإدارة، ومفيش أي إيميل أو كود في النظام */
+async function sendResetRequest(user){
+  if(!DB)return {ok:false,msg:'مفيش اتصال بالسيرفر · اتأكد من النت' };
+  try{
+    const r=await DB.rpc('request_password_reset',{p_user:String(user||'').trim()});
+    if(r&&!r.error&&r.data)return r.data;
+    return {ok:false,msg:'مش قادرين نبعت الطلب · جرّب تاني'};
+  }catch(e){return {ok:false,msg:'مش قادرين نبعت الطلب · جرّب تاني'};}
+}
+/* الأدمن بس: تعيين كلمة سر جديدة لحساب بالرقم أو الإيميل */
+async function adminResetPassword(user,newPw){
+  if(!DB)return {ok:false,msg:'مفيش اتصال بالسيرفر'};
+  try{
+    const r=await DB.rpc('admin_reset_password',{p_user:String(user||'').trim(),p_new:String(newPw||'')});
+    if(r&&!r.error&&r.data)return r.data;
+    return {ok:false,msg:'مش قادرين نغيّر كلمة السر' };
+  }catch(e){return {ok:false,msg:'مش قادرين نغيّر كلمة السر'};}
+}
 async function appLogin(role,user,pw,allowSignup){
   const BTN={customer:'#cLogin',courier:'#kLogin',admin:'#doLogin'};
   const ERR={customer:'#cErr',courier:'#kErr',admin:'#aErr'};
