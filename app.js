@@ -536,8 +536,11 @@ function fmtWhen(ts){try{return new Date(ts||Date.now()).toLocaleString('ar-EG',
 function payLbl(v){return (v==='كاش'||v==='cash')?'كاش عند الاستلام':'مدفوع أونلاين';}
 function myOrders(){
   if(typeof ME==='undefined'||!ME)return [];
-  const ph=ME.phone||'';
-  return ORDERS.filter(o=>o.ph===ph||(o.nt||'').indexOf(ph)>=0).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
+  /* صاحب الأوردر = نفس الحساب (user_id)، أو نفس رقم الموبايل، أو رقمه متسجل في ملاحظات الأوردر */
+  const ph=ME.phone||'',uid=ME.uid||'';
+  return ORDERS.filter(o=>(uid&&o.uid&&String(o.uid)===String(uid))
+    ||(ph&&o.ph===ph)
+    ||(ph&&(o.nt||'').indexOf(ph)>=0)).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
 }
 function activeMyOrder(){
   const l=myOrders();
