@@ -126,13 +126,25 @@ function bridgeAuth(){
     if(window.WasallyBridge&&ME){
       if(WasallyBridge.onAuth)WasallyBridge.onAuth(JSON.stringify({access_token:ME.token,refresh_token:ME.refresh,email:ME.email,role:ME.role,courier:ME.courier,expires_at:ME.exp}));
       if(WasallyBridge.requestFcmToken)WasallyBridge.requestFcmToken();
+      const pend=(function(){try{return localStorage.getItem('w_fcm');}catch(e){return null;}})();
+      if(pend&&ME)saveFcmToken(pend);
     }
   }catch(e){}
 }
 window.__fcmToken=async function(token){
-  if(!DB||!ME||!token)return;
-  await DB.from('device_tokens').upsert({role:ME.role,owner:ME.email,token:token},{onConflict:'role,owner'});
+  if(!token)return;
+  try{localStorage.setItem('w_fcm',token);}catch(e){}
+  if(!DB||!ME)return;
+  await saveFcmToken(token);
 };
+async function saveFcmToken(token){
+  try{
+    /* صف واحد لكل جهاز: نشيل أي صف تاني بنفس التوكن، وبعدين نحدّث صف الحساب */
+    await DB.from('device_tokens').delete().eq('token',token).neq('owner',ME.email);
+    await DB.from('device_tokens').upsert({role:ME.role,owner:ME.email,token:token},{onConflict:'role,owner'});
+    try{localStorage.removeItem('w_fcm');}catch(e){}
+  }catch(e){console.warn('fcm save',e);}
+}
 function askNotif(){
   if(!('Notification' in window)||Notification.permission!=='default'||localStorage.getItem('w_notif'))return;
   localStorage.setItem('w_notif','1');
