@@ -20,19 +20,29 @@ function renderADash(){
   const t0=new Date();t0.setHours(0,0,0,0);
   const today=ORDERS.filter(o=>(o.ts||0)>=t0.getTime()&&o.st!=='cancel');
   const doneToday=today.filter(o=>o.st==='done');
+  const withTime=doneToday.filter(o=>o.dlvAt);
+  const avg=withTime.length?Math.round(withTime.reduce((a,o)=>a+(o.dlvAt-o.ts)/60000,0)/withTime.length):null;
   $('#aKpis').innerHTML=[
     ['أوردرات النهاردة',today.length,''],
-    ['إيراد النهاردة',money(doneToday.reduce((a,o)=>a+o.amt,0)),'t'],
+    ['إيراد النهاردة',money(doneToday.reduce((a,o)=>a+(o.amt||0),0)),'t'],
     ['مناديب نشطين',COURIERS.filter(c=>c.on).length+' من '+COURIERS.length,'c'],
-    ['متوسط التوصيل','24 <em>دقيقة</em>','a']
+    ['متوسط التوصيل',avg==null?'—':avg+' <em>دقيقة</em>','a']
   ].map(([l,v,c])=>`<div class="kpi ${c}"><small>${l}</small><b>${v}</b></div>`).join('');
-  const max=Math.max(...CHART.map(c=>c.v));
-  $('#chart').innerHTML=CHART.map(c=>`<div class="bar ${c.v===max?'peak':''}"><b>${c.v}</b><i style="height:${Math.round(c.v/max*100)}%"></i><span>${c.h}</span></div>`).join('');
-  $('#zones').innerHTML=ZONES.map(z=>`<div class="zrow"><div><b>${esc(z.n)}</b> <span>· 25-35 دقيقة</span></div><b>${z.f} ج.م</b></div>`).join('');
+  const ch=$('#chart');
+  if(!today.length){ch.innerHTML='<div class="empty">مفيش طلبات النهاردة</div>';}
+  else{
+    const nowH=new Date().getHours();
+    const hours=[];for(let h=Math.max(0,nowH-7);h<=nowH;h++)hours.push(h);
+    const counts=hours.map(h=>today.filter(o=>new Date(o.ts).getHours()===h).length);
+    const max=Math.max(1,...counts);
+    ch.innerHTML=hours.map((h,i)=>`<div class="bar ${counts[i]===max&&max>0?'peak':''}"><b>${counts[i]}</b><i style="height:${Math.round(counts[i]/max*100)}%"></i><span>${h%12===0?12:h%12}${h<12?'ص':'م'}</span></div>`).join('');
+  }
+  $('#zones').innerHTML=ZONES.map(z=>`<div class="zrow"><div><b>${esc(z.n)}</b> <span>· ${z.f} ج.م توصيل</span></div><b>${ORDERS.filter(o=>o.z===z.n&&o.st!=='cancel').length} طلب</b></div>`).join('');
   $('#liveCount').textContent=ORDERS.length+' طلب';
-  $('#aTable').querySelector('tbody').innerHTML=ORDERS.slice(0,8).map(o=>`<tr data-oid="${esc(o.id)}" class="rlink">
+  const rows=ORDERS.slice(0,8);
+  $('#aTable').querySelector('tbody').innerHTML=rows.length?rows.map(o=>`<tr data-oid="${esc(o.id)}" class="rlink">
     <td class="n">${esc(o.id)}</td><td>${esc(o.n)}</td><td>${esc(o.z||'')}</td><td>${esc(o.cr||'—')}</td>
-    <td><b>${money(o.amt)}</b></td><td><span class="st ${o.st}">${ASTL[o.st]||o.st}</span></td></tr>`).join('');
+    <td><b>${money(o.amt)}</b></td><td><span class="st ${o.st}">${ASTL[o.st]||o.st}</span></td></tr>`).join(''):'<tr><td colspan="6"><div class="empty">مفيش أوردرات لسه</div></td></tr>';
   $('#aTable').querySelectorAll('[data-oid]').forEach(r=>r.onclick=()=>orderDrill(r.dataset.oid));
   $('#courierCount').textContent=COURIERS.length+' مناديب';
   $('#couriers').innerHTML=COURIERS.map(c=>{
