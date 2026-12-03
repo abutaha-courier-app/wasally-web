@@ -767,3 +767,11 @@ table.at,.at thead,.at tbody,.at tr,.at th,.at td{background:transparent;color:v
 .hclock{display:block;font-size:11px;line-height:1.4;color:#e0a92b;opacity:.92;margin-top:2px;
   font-variant-numeric:tabular-nums;letter-spacing:.2px;white-space:nowrap}
 @media(max-width:420px){.hclock{font-size:10px}}
+
+/* شريط حالة الموقع عند المندوب: مقفول / مش مدعوم */
+.locbar{margin:10px 0 0;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  padding:11px 13px;border-radius:14px;border:1px solid rgba(255,196,92,.32);background:rgba(255,196,92,.08);
+  color:#ffc45c;font-size:12px;line-height:1.7}
+.locbar button{font-size:11.5px;font-weight:700;padding:7px 12px;border-radius:999px;border:1px solid rgba(224,169,43,.5);
+  background:rgba(224,169,43,.16);color:#f0d38f;cursor:pointer}
+.locbar[hidden]{display:none}

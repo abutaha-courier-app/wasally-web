@@ -356,20 +356,8 @@ function renderCourier(){
     ob.onclick=()=>{if(typeof setOnline==='function')setOnline(!on);};
     var cb=document.getElementById('kClose');
     if(cb)cb.onclick=()=>{try{courierClose();}catch(e){toast('مش قادرين نفتح التقفيلة دلوقتي');}};
-    /* الموقع اختياري: المفتاح شغال من غيره. بنوضّح بس إن الخريطة مش هتشتغل */
-    (function(){
-      var why=document.getElementById('kOnlineWhy');
-      if(!why){why=document.createElement('div');why.id='kOnlineWhy';why.className='kwhy';ob.parentNode.insertBefore(why,ob.nextSibling);}
-      why.hidden=true;why.textContent='';
-      if(!on)return;
-      if(!navigator.geolocation||!navigator.permissions||!navigator.permissions.query)return;
-      navigator.permissions.query({name:'geolocation'}).then(function(p){
-        if(p.state==='denied'||p.state==='prompt'){
-          why.textContent='الموقع مقفول — العميل مش هيشوفك على الخريطة. الأوردرات شغالة عادي.';
-          why.hidden=false;
-        }
-      }).catch(function(){});
-    })();
+    /* حالة إذن الموقع بتيجي من sync.js — شريط واضح وزرار «اسمح بالموقع»، مش سكوت */
+    if(typeof renderLocBanner==='function')renderLocBanner();
   }
   $('#cOrders').innerHTML=today.map(o=>`
     <div class="ocard is-${o.st}">
@@ -390,7 +378,7 @@ function renderCourier(){
     toast('أوردر #'+o.id+' · '+STLBL[o.st]);renderCourier();if(typeof renderAdmin==='function')renderAdmin();});
 }
 /* renderAdmin lives in admin.js */
-const auth={customer:false,courier:false,admin:false};
+const auth={customer:false,courier:false,admin:false,owner:false};
 function show(v){
   const dash=v==='admin-dash';
   const view=dash?'admin':v;
@@ -402,7 +390,7 @@ function show(v){
 }
 /* ---- حارس التوجيه: الحساب هو اللي بيحدد الشاشة، مش التاب ----
    أي صفحة بتتفتح والدخول شغال: لو الشاشة الحالية مش من شاشات الدور، نروح لشاشة الدور. */
-const ROLE_VIEWS={customer:['v-customer','v-myorders'],courier:['v-courier'],admin:['v-admin-dash']};
+const ROLE_VIEWS={customer:['v-customer','v-myorders'],courier:['v-courier'],admin:['v-admin-dash'],owner:['v-admin-dash']};
 function guardRoute(){
   try{
     if(typeof ME==='undefined'||!ME)return false;
@@ -418,7 +406,7 @@ window.addEventListener('hashchange',()=>{setTimeout(guardRoute,0);});
 function goto(v){
   if(v==='customer'&&!auth.customer)v='clogin';
   if(v==='courier'&&!auth.courier)v='klogin';
-  if(v==='admin-dash'&&!auth.admin)v='admin';
+  if(v==='admin-dash'&&!auth.admin&&!auth.owner)v='admin';
   if(v==='myorders'&&!auth.customer)v='clogin';
   show(v);
 }
@@ -430,14 +418,13 @@ function goto(v){
   const hb=$('#hideSignup');if(hb)hb.onclick=hide;
   const db=$('#doSignup');
   if(db)db.onclick=async()=>{
-    const nm=$('#sName').value.trim(),u=$('#sUser').value.trim(),pw=$('#sPass').value,
-          phv=$('#sPhone').value.replace(/\s/g,''),adv=$('#sAddr').value.trim();
+    const nm=$('#sName').value.trim(),pw=$('#sPass').value,
+          phv=$('#sPhone').value.replace(/\s/g,''),adv=$('#sAddr').value.trim(),u=phv;
     const e=$('#sErr');const bad=m=>{e.textContent=m;e.hidden=false;};
     e.hidden=true;
     if(nm.length<2)return bad('اكتب اسمك');
-    if(u.length<3)return bad('اكتب رقم موبايلك أو إيميلك');
+    if(!/^01\d{9}$/.test(phv))return bad('رقم الموبايل لازم 11 رقم ويبدأ بـ 01');
     if(pw.length<6)return bad('كلمة السر 6 حروف على الأقل');
-    if(phv&&!/^01\d{9}$/.test(phv))return bad('رقم الموبايل لازم 11 رقم ويبدأ بـ 01');
     db.disabled=true;const lbl=db.textContent;db.textContent='جاري الإنشاء…';
     const res=await appSignup(u,pw,nm,phv,adv);
     db.disabled=false;db.textContent=lbl;
@@ -560,12 +547,12 @@ function renderMyTrack(){
       +'<div class="tb-f"><span>المندوب: <b>'+esc(o.cr)+'</b></span>'
       +(cou.ph?'<a class="callbtn" href="tel:'+esc(cou.ph)+'">📞 '+esc(cou.ph)+'</a>':'<span class="tb-s">📞 رقم المندوب في تطبيق المندوب</span>')
       +'</div>'
-      +'<div class="tb-n" id="moTrackNote">'+(fresh?'بيتحرك ناحيتك · بيتحدّث تلقائي':'لسه بيحدّد موقعه')+'</div>'
+      +'<div class="tb-n" id="moTrackNote">'+(typeof locNote==='function'?locNote(loc,fresh):(fresh?'بيتحرك ناحيتك · بيتحدّث تلقائي':'المندوب في الطريق ليك'))+'</div>'
       +'</div>';
     MOKEY=key;MOK=null;MOCK=null;MOM=null;
     if(window.L)MOM=mkMap('moTrackMap');
   }else{
-    const n=$('#moTrackNote');if(n)n.textContent=fresh?'بيتحرك ناحيتك · بيتحدّث تلقائي':'لسه بيحدّد موقعه';
+    const n=$('#moTrackNote');if(n)n.textContent=(typeof locNote==='function'?locNote(loc,fresh):(fresh?'بيتحرك ناحيتك · بيتحدّث تلقائي':'المندوب في الطريق ليك'));
   }
   if(!window.L||!MOM)return;
   setTimeout(function(){try{MOM.invalidateSize();}catch(e){}},60);

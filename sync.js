@@ -72,7 +72,7 @@ function checkAlerts(){
   if(SEEN===null){SEEN=ids;PREV={};ORDERS.forEach(o=>PREV[o.id]=o.st);return;}
   const fresh=ORDERS.filter(o=>!SEEN.has(o.id));
   fresh.forEach(o=>{
-    if(ME.role==='admin'){adminBanner(o);toast('🔔 أوردر جديد #'+o.id);notify('أوردر جديد #'+o.id,o.n+' · '+money(o.amt));beep();}
+    if(ME.role==='admin'||ME.role==='owner'){adminBanner(o);toast('🔔 أوردر جديد #'+o.id);notify('أوردر جديد #'+o.id,o.n+' · '+money(o.amt));beep();}
     else if(ME.role==='courier'){toast('🛵 أوردر جديد ليك #'+o.id);notify('أوردر جديد ليك',o.n);beep();}
   });
   if(ME.role==='customer')ORDERS.forEach(o=>{if(PREV[o.id]&&PREV[o.id]!==o.st){toast('طلبك #'+o.id+': '+(STLBL[o.st]||o.st));notify('طلبك #'+o.id,STLBL[o.st]||o.st);}});
@@ -201,12 +201,14 @@ const productRow=p=>({name:p.n,restaurant:p.c,category:p.cat,price:p.p|0,emoji:p
 const newOrderId=()=>'W'+Date.now().toString(36).toUpperCase();
 
 /* ---- auth ---- */
-const ROLE_VIEW={customer:'customer',courier:'courier',admin:'admin-dash'};
+const ROLE_VIEW={customer:'customer',courier:'courier',admin:'admin-dash',owner:'admin-dash'};
 function bridgeAuth(){
   try{
     if(window.WasallyBridge&&ME){
       if(WasallyBridge.onAuth)WasallyBridge.onAuth(JSON.stringify({access_token:ME.token,refresh_token:ME.refresh,email:ME.email,role:ME.role,courier:ME.courier,expires_at:ME.exp}));
       if(WasallyBridge.requestFcmToken)WasallyBridge.requestFcmToken();
+      /* كل تشغيل: لو التطبيق رجّع توكن قبل كده نعيد تسجيله — التوكن الميت مايفضلش مكانه */
+      if(window.__fcmLast&&ME)saveFcmToken(window.__fcmLast);
       const pend=(function(){try{return localStorage.getItem('w_fcm');}catch(e){return null;}})();
       if(pend&&ME)saveFcmToken(pend);
     }
@@ -214,6 +216,7 @@ function bridgeAuth(){
 }
 window.__fcmToken=async function(token){
   if(!token)return;
+  window.__fcmLast=token;
   try{localStorage.setItem('w_fcm',token);}catch(e){}
   if(!DB||!ME)return;
   await saveFcmToken(token);
@@ -226,7 +229,7 @@ async function saveFcmToken(token){
     if(!ME){try{localStorage.removeItem('w_fcm');}catch(e){}return;}
     /* صف واحد لكل جهاز: نشيل أي صف تاني بنفس التوكن، وبعدين نحدّث صف الحساب */
     await DB.from('device_tokens').delete().eq('token',token).neq('owner',ME.email);
-    await DB.from('device_tokens').upsert({role:ME.role,owner:ME.email,token:token,active:true},{onConflict:'role,owner'});
+    await DB.from('device_tokens').upsert({role:(ME.role==='owner'?'admin':ME.role),owner:ME.email,token:token,active:true,updated_at:new Date().toISOString()},{onConflict:'role,owner'});
     try{localStorage.setItem('w_fcm_owner',ME.email);localStorage.removeItem('w_fcm');}catch(e){}
   }catch(e){console.warn('fcm save',e);}
 }
@@ -244,11 +247,14 @@ function askNotif(){
   localStorage.setItem('w_notif','1');
   const c=openModal(`<h3>تفعيل الإشعارات 🔔</h3><p class="mp">عشان نبلّغك فورًا بالأوردرات الجديدة وتغيّر حالة الطلب، وصلي محتاج إذن الإشعارات.</p>
     <div class="mact"><button class="mbtn gold" id="nOk">تفعيل</button><button class="mbtn" id="nNo">مش دلوقتي</button></div>`);
-  $('#nOk').onclick=()=>{closeModal();try{Notification.requestPermission();}catch(e){}};
+  $('#nOk').onclick=()=>{closeModal();try{Notification.requestPermission();}catch(e){}
+    /* إعادة تسجيل التوكن مع كل تفعيل: التوكن الميت مايفضلش مكانه في الداتابيز */
+    try{if(window.WasallyBridge&&WasallyBridge.requestFcmToken)WasallyBridge.requestFcmToken();}catch(e){}
+    try{if(window.__fcmLast&&ME)saveFcmToken(window.__fcmLast);}catch(e){}};
   $('#nNo').onclick=closeModal;
 }
 async function afterLogin(){
-  auth[ME.role]=true;
+  auth[ME.role]=true; if(ME.role==='owner')auth.admin=true;
   try{show(ROLE_VIEW[ME.role]);}catch(e){console.warn('show',e);}
   try{await syncLoad();}catch(e){console.warn('syncLoad after login',e);}
   try{subscribe();}catch(e){console.warn('subscribe',e);}
@@ -331,7 +337,7 @@ async function appLogin(role,user,pw,allowSignup){
   try{await afterLogin();}catch(e){console.warn('afterLogin',e);}
   try{const stuck=document.querySelector('#v-clogin.on,#v-klogin.on,#v-admin.on');if(stuck)show(ROLE_VIEW[me.role]);}catch(e){}
   reset();
-  toast(me.role!==role?('انت داخل كـ'+(me.role==='courier'?'مندوب':(me.role==='admin'?'إدارة':'عميل'))+' · اتفتحت شاشتك')
+  toast(me.role!==role?('انت داخل كـ'+(me.role==='courier'?'مندوب':(me.role==='admin'?'إدارة':(me.role==='owner'?'المالك':'عميل')))+' · اتفتحت شاشتك')
     :(role==='admin'?'أهلاً بيك في لوحة تحكم وصلي':(role==='courier'?('أهلاً بيك يا '+((typeof ME!=='undefined'&&ME&&ME.courier)||'مندوب')):'أهلاً بيك في وصلي')));
 }
 /* بيانات العميل المحفوظة: بتتقرأ مرة عند الدخول وبتتستخدم في تعبئة فورم الطلب */
@@ -459,11 +465,11 @@ function startShare(orderId,quiet){
   if(window.WasallyBridge&&WasallyBridge.startLocationShare){
     try{WasallyBridge.startLocationShare(SUPA_URL,SUPA_KEY,ME.token,'courier_locations',String(orderId));SHARE.native=true;return;}catch(e){}
   }
-  if(!navigator.geolocation){toast('الجهاز مش بيدعم تحديد الموقع');return;}
+  if(!navigator.geolocation){setLocState('unsupported');toast('الجهاز مش بيدعم تحديد الموقع');return;}
   if(SHARE.wid!==null)return;
   const go=()=>{
-    SHARE.wid=navigator.geolocation.watchPosition(p=>{SHARE.last=p;pushLoc();},
-      e=>{if(!quiet)toast('اسمح بالموقع عشان العميل يتابعك');stopShare(true);},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+    SHARE.wid=navigator.geolocation.watchPosition(p=>{SHARE.last=p;setLocState('granted');pushLoc();},
+      e=>{setLocState(e&&e.code===1?'denied':'error');if(!quiet)toast('اسمح بالموقع عشان العميل يتابعك');stopShare(true);},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
     SHARE.timer=setInterval(pushLoc,15000);
   };
   if(quiet){go();return;}
@@ -494,6 +500,41 @@ function geoPerm(){
     setTimeout(()=>fin('timeout'),14000);
   });
 }
+/* ---- حالة إذن الموقع: بتظهر للمندوب على طول، مفيش سكوت ---- */
+let LOCSTATE='unknown';
+function setLocState(s){ try{ if(LOCSTATE===s)return; LOCSTATE=s; renderLocBanner(); }catch(e){} }
+function renderLocBanner(){
+  try{
+    const box=document.getElementById('kLocBar');
+    if(!box||typeof ME==='undefined'||!ME||ME.role!=='courier')return;
+    const off=(LOCSTATE==='denied'||LOCSTATE==='unsupported'||LOCSTATE==='error'||LOCSTATE==='timeout');
+    if(!off){box.hidden=true;box.innerHTML='';return;}
+    const msg=LOCSTATE==='unsupported'?'الجهاز مش بيدعم تحديد الموقع — العميل مش هيشوفك على الخريطة.'
+      :'الموقع مقفول — العميل مش هيشوفك على الخريطة. الأوردرات شغالة عادي.';
+    box.hidden=false;
+    box.innerHTML='<span>\u{1F4CD} '+msg+'</span><button id="kLocGo">اسمح بالموقع</button>';
+    const b=document.getElementById('kLocGo');
+    if(b)b.onclick=askLocation;
+  }catch(e){}
+}
+async function askLocation(){
+  if(LOCSTATE==='unsupported'){toast('الجهاز مش بيدعم تحديد الموقع');return;}
+  const r=await geoPerm();
+  if(r==='granted'){setLocState('granted');toast('الموقع شغال \u2713 العميل هيتابعك');try{startShare(SHARE.order||'',true);}catch(e){}return;}
+  setLocState(r==='denied'?'denied':(r==='unsupported'?'unsupported':'error'));
+  if(window.WasallyBridge&&WasallyBridge.openLocationSettings){try{WasallyBridge.openLocationSettings();return;}catch(e){}}
+  locationHelpModal();
+}
+/* ملاحظة العميل تحت الخريطة: مفيش «لسه بيحدّد موقعه» للأبد */
+function locNote(loc,fresh){
+  if(fresh)return 'المندوب في الطريق ليك \u{1F6F5} · بيتحدّث تلقائي';
+  if(loc&&loc.updated_at){
+    const mins=Math.max(1,Math.round((Date.now()-new Date(loc.updated_at).getTime())/60000));
+    return 'المندوب في الطريق ليك · آخر تحديث لموقعه من '+mins+' دقيقة';
+  }
+  return 'المندوب في الطريق ليك · مش بيشارك موقعه دلوقتي';
+}
+window.locNote=locNote;
 function locationHelpModal(){
   const hasBridge=!!(window.WasallyBridge&&WasallyBridge.openLocationSettings);
   openModal(`<h3>لازم تشغّل الموقع 📍</h3><p class="mp">عشان تبقى متاح وتستقبل أوردرات لازم إذن الموقع يكون مفتوح في التطبيق. من غيره الإدارة مش هتعرف مكانك والعميل مش هيتابعك.</p>
@@ -523,7 +564,7 @@ function syncOnlineWatch(){
   if(!ME||ME.role!=='courier')return;
   const row=myCourierRow();
   if((row&&row.on)||courierActiveOrder()){
-    if(SHARE.wid===null&&!SHARE.native)startShare(SHARE.order||'',true);
+    if(SHARE.wid===null&&!SHARE.native&&LOCSTATE!=='denied'&&LOCSTATE!=='unsupported'&&LOCSTATE!=='error')startShare(SHARE.order||'',true);
   }else stopShare();
 }
 
@@ -542,7 +583,7 @@ function renderTrack(){
   const loc=LOCS.find(l=>l.courier===o.cr);
   $('#trackSt').textContent='أوردر #'+o.id+' · المندوب '+o.cr;
   const fresh=loc&&(Date.now()-new Date(loc.updated_at).getTime())<10*60000;
-  $('#trackNote').textContent=fresh?'المندوب في الطريق ليك 🛵':'المندوب في الطريق · لسه بيحدّد موقعه';
+  $('#trackNote').textContent=locNote(loc,fresh);
   if(!window.L)return;
   if(!TM){TM=mkMap('trackMap');}
   setTimeout(()=>TM.invalidateSize(),50);
@@ -577,7 +618,7 @@ function renderAMap(){
     const sess=await restoreSession();
     if(sess){
       ME=meFrom(sess);
-      auth[ME.role]=true;
+      auth[ME.role]=true; if(ME.role==='owner')auth.admin=true;
       try{await syncLoad();}catch(e){}
       try{subscribe();}catch(e){}
       try{bridgeAuth();}catch(e){}
@@ -615,7 +656,7 @@ setInterval(async()=>{
   try{
     if(!DB||!ME)return;
     if(document.visibilityState!=='visible')return;
-    if(ME.role!=='admin'&&ME.role!=='courier')return;
+    if(ME.role!=='admin'&&ME.role!=='owner'&&ME.role!=='courier')return;
     await loadPrivate();
     renderAllViews();
     if(typeof checkNewOrders==='function')checkNewOrders();

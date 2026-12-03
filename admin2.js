@@ -207,15 +207,14 @@ function courForm(id){
   const c=openModal(`<div class="m-h"><b>${cu?'تعديل مندوب':'إضافة مندوب'}</b><button class="x" onclick="closeModal()">✕</button></div>
     ${fld('الاسم',`<input id="mN" value="${cu?esc(cu.n):''}">`)}
     ${fld('الموبايل',`<input id="mPh" class="ltr" inputmode="numeric" maxlength="11" value="${cu?esc(cu.ph||''):''}">`)}
-    ${cu?'':fld('اسم المستخدم للدخول',`<input id="mUser" class="ltr" autocapitalize="none" spellcheck="false" placeholder="رقم الموبايل">`)}
     ${cu?'':fld('كلمة السر',`<input id="mPw" class="ltr" type="text" autocomplete="new-password" placeholder="6 حروف على الأقل">`)}
-    ${cu?'':'<div class="ihint">المندوب بيدخل بنفس اسم المستخدم وكلمة السر دول — الحساب بيتعمل دلوقتي.</div>'}
+    ${cu?'':'<div class="ihint">المندوب بيدخل برقم الموبايل ده وكلمة السر دي — الحساب بيتعمل دلوقتي.</div>'}
     <div class="err" id="mErr" hidden></div>
     <div class="m-acts"><button class="confirm" id="mSave">${cu?'حفظ':'إضافة'}</button></div>`);
   c.querySelector('#mSave').onclick=async()=>{
     const v=k=>{const el=c.querySelector(k);return el?el.value.trim():'';};
     const nm=v('#mN'),ph=v('#mPh').replace(/\D/g,'');
-    const un=(v('#mUser')||ph).replace(/\s/g,''),pw=v('#mPw');
+    const pw=v('#mPw');
     const bad=m=>{const e=c.querySelector('#mErr');e.textContent=m;e.hidden=false;};
     if(nm.length<3)return bad('اكتب الاسم');
     if(!cu&&!/^01\d{9}$/.test(ph))return bad('رقم الموبايل لازم 11 رقم ويبدأ بـ 01');
@@ -223,10 +222,9 @@ function courForm(id){
     if(cu){const old=cu.n;cu.n=nm;cu.ph=ph;dbUpd('couriers',{id:cu.id},{name:nm,phone:ph});
       if(old!==nm){ORDERS.forEach(o=>{if(o.cr===old)o.cr=nm;});dbUpd('orders',{courier:old},{courier:nm});}
       closeModal();toast('تم');renderAdmin();renderCourier();return;}
-    if(un.length<4)return bad('اكتب اسم مستخدم للدخول');
     if(pw.length<6)return bad('كلمة السر 6 حروف على الأقل');
     const btn=c.querySelector('#mSave');btn.disabled=true;const lbl=btn.textContent;btn.textContent='بنعمل الحساب…';
-    const res=await createCourierAccount({name:nm,phone:ph,user:un,pw:pw});
+    const res=await createCourierAccount({name:nm,phone:ph,user:ph,pw:pw});
     btn.disabled=false;btn.textContent=lbl;
     if(!res||!res.ok)return bad((res&&res.msg)||'مش قادرين نعمل الحساب');
     try{await syncLoad();}catch(e){}

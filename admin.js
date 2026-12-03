@@ -52,20 +52,22 @@ function bindPager(root,key,redraw){
 }
 
 function renderAdmin(){
+  try{const st=$('#aTabStaff');if(st)st.hidden=!(typeof ME!=='undefined'&&ME&&ME.role==='owner');}catch(e){}
   renderADash();
   const R={orders:renderAOrders,prods:renderAProds,rests:renderARests,zones:renderAZones,
-    couriers:renderACouriers,custs:renderACusts,money:renderAMoney,bk:renderABk};
+    couriers:renderACouriers,custs:renderACusts,money:renderAMoney,bk:renderABk,
+    staff:(typeof renderAStaff==='function'?renderAStaff:null)};
   if(R[ATAB])R[ATAB]();
 }
 function renderADash(){
-  const t0=new Date();t0.setHours(0,0,0,0);
-  const today=ORDERS.filter(o=>(o.ts||0)>=t0.getTime()&&o.st!=='cancel');
+  /* نفس تعريف تاب الحسابات بالحرف: النهاردة = بدون ملغي ومرفوض، والإيراد = المسلّم بس */
+  const today=ORDERS.filter(o=>isToday(o)&&o.st!=='cancel'&&o.st!=='rej');
   const doneToday=today.filter(o=>o.st==='done');
   const withTime=doneToday.filter(o=>o.dlvAt);
   const avg=withTime.length?Math.round(withTime.reduce((a,o)=>a+(o.dlvAt-o.ts)/60000,0)/withTime.length):null;
   $('#aKpis').innerHTML=[
     ['أوردرات النهاردة',today.length,''],
-    ['إيراد النهاردة',money(doneToday.reduce((a,o)=>a+(o.amt||0),0)),'t'],
+    ['إيراد التسليمات النهاردة',money(doneToday.reduce((a,o)=>a+(o.amt||0),0)),'t'],
     ['مناديب نشطين',COURIERS.filter(c=>c.on).length+' من '+COURIERS.length,'c'],
     ['متوسط التوصيل',avg==null?'—':avg+' <em>دقيقة</em>','a']
   ].map(([l,v,c])=>`<div class="kpi ${c}"><small>${l}</small><b>${v}</b></div>`).join('');
@@ -294,7 +296,7 @@ document.addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
 document.querySelectorAll('#aTabs button').forEach(b=>b.onclick=()=>{
   ATAB=b.dataset.atab;
   document.querySelectorAll('#aTabs button').forEach(x=>x.classList.toggle('on',x===b));
-  ['dash','orders','money','prods','rests','zones','couriers','custs','map','bk'].forEach(t=>{
+  ['dash','orders','money','prods','rests','zones','couriers','custs','map','bk','staff'].forEach(t=>{
     const el=$('#atab-'+t);if(el)el.hidden=(t!==ATAB);});
   renderAdmin();
 });
