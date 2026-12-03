@@ -155,7 +155,18 @@ function unsubscribe(){if(CH){try{DB.removeChannel(CH);}catch(e){}CH=null;}}
 /* ---- write helpers ---- */
 const fail=(w,e)=>{console.warn('db',w,e);toast('تعذّر الحفظ: '+((e&&e.message)||'صلاحية'));};
 function dbIns(table,row){ if(!DB)return Promise.resolve({}); return DB.from(table).insert(row).then(r=>{if(r.error)fail('insert '+table,r.error);return r;}); }
-function dbUpd(table,match,patch){ if(!DB)return Promise.resolve({}); return DB.from(table).update(patch).match(match).then(r=>{if(r.error){fail('update '+table,r.error);syncLoad();}return r;}); }
+function dbUpd(table,match,patch){
+  if(!DB)return Promise.resolve({});
+  return DB.from(table).update(patch).match(match).select('id').then(r=>{
+    if(r.error){fail('update '+table,r.error);syncLoad();return r;}
+    if(Array.isArray(r.data)&&r.data.length===0){
+      /* مفيش صف اتغيّر: الصلاحية رفضت أو الجلسة مش شايلة هوية — بنقولها بالعربي بدل رجوع صامت */
+      toast('مش قادرين نحفظ التغيير — راجع تسجيل الدخول أو صلاحيتك');
+      syncLoad();
+    }
+    return r;
+  });
+}
 function dbDel(table,match){ if(!DB)return Promise.resolve({}); return DB.from(table).delete().match(match).then(r=>{if(r.error)fail('delete '+table,r.error);return r;}); }
 const orderRow=o=>({id:String(o.id),name:o.n,phone:o.ph||'',address:o.a,zone:o.z,restaurant:o.r,
   amount:o.amt|0,fee:o.fee|0,pay:o.pay,status:o.st,courier:o.cr||'',note:o.nt||'',settled:!!o.settled,
