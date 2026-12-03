@@ -280,7 +280,7 @@ function renderSheet(){
       const e=$('#fErr');e.textContent='العنوان لازم 10 حروف على الأقل — اكتب الشارع ورقم العمارة والدور';e.hidden=false;
       const tgt=$('#fAddr');if(tgt)tgt.focus();return;
     }
-    const nmFinal=nm.length>=2?nm:'عميل وصلي';
+    const nmFinal=nm.length>=2?nm:((ME&&ME.name&&String(ME.name).trim().length>=2)?String(ME.name).trim():((typeof ME!=='undefined'&&ME&&ME.phone)?ME.phone:'عميل'));
     const items2=cartItems(), z=ZONES[st.zone], tt=subTotal()+shipFee(z);
     const num=(typeof newOrderId==='function')?newOrderId():String(Date.now()).slice(-6);
     const restName=items2.length?items2[0].c:'طلب';
@@ -304,7 +304,7 @@ function renderSheet(){
     if(!cu){cu={id:Date.now(),n:nm,ph:ph};CUSTOMERS.push(cu);if(typeof dbIns==='function')dbIns('customers',{name:nm,phone:ph});}
     else if(cu.n!==nm){cu.n=nm;if(typeof dbUpd==='function')dbUpd('customers',{phone:ph},{name:nm});}
     st.cart={};
-    st.confirmed={no:num,total:tt,fee:shipFee(z),zone:z.n,courier:'',pay:st.pay,n:nmFinal,ph:ph,ad:z.n+' · '+ad,lm:lm,nt:(st.form.nt||'').trim()};
+    st.confirmed={no:num,total:tt,fee:shipFee(z),zone:z.n,courier:'',pay:st.pay,n:nmFinal,ph:(lp||ph),ad:z.n+' · '+ad,lm:lm,nt:(st.form.nt||'').trim()};
     if(btn)delete btn.dataset.busy;
     renderSheet();renderCartBar();renderProducts();renderCourier();if(typeof renderAdmin==='function')renderAdmin();
     toast('تم تأكيد الطلب ✓');
