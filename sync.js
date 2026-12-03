@@ -6,7 +6,7 @@ try{ if(window.supabase) DB=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth
 
 const mapOrder=o=>({id:String(o.id),n:o.name,ph:o.phone,a:o.address,z:o.zone,r:o.restaurant,
   amt:o.amount|0,fee:o.fee|0,pay:o.pay,st:o.status,cr:o.courier||'',nt:o.note||'',settled:!!o.settled,
-  ts:o.ts?new Date(o.ts).getTime():Date.now()});
+  ts:o.ts?new Date(o.ts).getTime():Date.now(),lat:(o.lat==null?null:+o.lat),lng:(o.lng==null?null:+o.lng),lblr:o.location_label||''});
 const mapProduct=p=>({id:p.id,n:p.name,c:p.restaurant,cat:p.category,p:p.price|0,e:p.emoji});
 const mapRest=r=>({id:r.id,n:r.name,e:r.emoji,r:r.rating,t:r.type});
 const mapZone=z=>({id:z.id,n:z.name,f:z.fee|0});
@@ -114,7 +114,7 @@ function dbUpd(table,match,patch){ if(!DB)return Promise.resolve({}); return DB.
 function dbDel(table,match){ if(!DB)return Promise.resolve({}); return DB.from(table).delete().match(match).then(r=>{if(r.error)fail('delete '+table,r.error);return r;}); }
 const orderRow=o=>({id:String(o.id),name:o.n,phone:o.ph||'',address:o.a,zone:o.z,restaurant:o.r,
   amount:o.amt|0,fee:o.fee|0,pay:o.pay,status:o.st,courier:o.cr||'',note:o.nt||'',settled:!!o.settled,
-  ts:new Date(o.ts||Date.now()).toISOString()});
+  ts:new Date(o.ts||Date.now()).toISOString(),lat:(o.lat==null?null:+o.lat),lng:(o.lng==null?null:+o.lng),location_label:o.lblr||null});
 const productRow=p=>({name:p.n,restaurant:p.c,category:p.cat,price:p.p|0,emoji:p.e});
 const newOrderId=()=>'W'+Date.now().toString(36).toUpperCase();
 
@@ -220,11 +220,12 @@ function stopShare(keepOrder){
 }
 
 /* ---- maps (Leaflet + CARTO dark) ---- */
-const TILE='https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+const TILE='https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_ATTR='© OpenStreetMap';
 const mk=()=>window.L&&L.divIcon({className:'mk',html:'🛵',iconSize:[34,34],iconAnchor:[17,17]});
 let TM=null,TMK=null,AM=null,AMK={};
-function mkMap(id){const m=L.map(id,{zoomControl:true,attributionControl:false}).setView([31.0409,31.3785],13);
-  L.tileLayer(TILE,{maxZoom:19,subdomains:'abcd'}).addTo(m);return m;}
+function mkMap(id){const m=L.map(id,{zoomControl:true,attributionControl:true}).setView([31.0409,31.3785],13);
+  L.tileLayer(TILE,{maxZoom:19,attribution:TILE_ATTR}).addTo(m);return m;}
 function renderTrack(){
   const card=$('#trackCard');if(!card)return;
   const act=(ME&&ME.role==='customer')?ORDERS.filter(o=>o.st==='onway'):[];

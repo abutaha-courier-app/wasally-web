@@ -179,6 +179,15 @@ function renderSheet(){
         <label class="fld"><span>العنوان</span><input id="fAddr" type="text" autocomplete="street-address" placeholder="الشارع، رقم العمارة، الدور" value="${esc(f.ad)}"></label>
         <label class="fld"><span>علامة مميزة (قريبة من العنوان)</span><input id="fLm" type="text" placeholder="مثال: جنب صيدلية الأمل، قدام مسجد النور" value="${esc(f.lm||'')}"></label>
         <label class="fld"><span>ملاحظات على الطلب (اختياري)</span><input id="fNote" type="text" placeholder="مثال: الجرس مش شغال، كلمني قبل الوصول" value="${esc(f.nt)}"></label>
+        <div class="locpick">
+          <div class="lp-h"><b>📍 موقعك على الخريطة (اختياري)</b><span>يساعد المندوب يوصلك أسرع</span></div>
+          ${(f.lat!=null)?`<div class="lp-set">تم تحديد الموقع · ${esc(f.lbl||'')}<button type="button" class="lp-c" id="clearLoc">مسح</button></div>`:`<button type="button" class="lp-btn" id="pickLoc">حدّد موقعك على الخريطة</button>`}
+          <div id="locBox" hidden>
+            <div id="pickMap" class="pickmap"></div>
+            <div class="lp-row"><button type="button" id="useMyPos">📍 موقعي الحالي</button><button type="button" id="closeLoc">تم</button></div>
+            <div id="locTxt" class="lp-txt">دوس على الخريطة تحدّد مكانك أو اسحب الدبوس</div>
+          </div>
+        </div>
         <div class="err" id="fErr" hidden></div>
       </div>
       <div class="selwrap"><span>منطقة التوصيل</span><select id="zoneSel">${ZONES.map((z,i)=>`<option value="${i}" ${i===st.zone?'selected':''}>${z.n} · ${shipFee(z)} ج.م</option>`).join('')}</select></div>
@@ -192,6 +201,10 @@ function renderSheet(){
       <button class="confirm" id="doConfirm">تأكيد الطلب · ${st.pay==='cash'?'كاش عند الاستلام':'دفع أونلاين'}</button>`;
   const bind=(sel,k)=>{const el=$(sel);el.oninput=()=>{st.form[k]=el.value;const e=$('#fErr');if(e)e.hidden=true;};};
   bind('#fName','n');bind('#fPhone','ph');bind('#fAddr','ad');bind('#fNote','nt');bind('#fLm','lm');
+  {const b=$('#pickLoc');if(b)b.onclick=()=>openPickMap();}
+  {const b=$('#useMyPos');if(b)b.onclick=()=>{try{navigator.geolocation.getCurrentPosition(function(p){setPick(p.coords.latitude,p.coords.longitude);},function(){toast('مش قادر أجيب موقعك، دوس على الخريطة');});}catch(e){}};}
+  {const b=$('#closeLoc');if(b)b.onclick=()=>{const bx=$('#locBox');if(bx)bx.hidden=true;renderSheet();};}
+  {const b=$('#clearLoc');if(b)b.onclick=()=>clearPick();}
   body.querySelectorAll('[data-pay]').forEach(el=>el.onclick=()=>{
     st.pay=el.dataset.pay;
     body.querySelectorAll('[data-pay]').forEach(x=>x.classList.toggle('on',x.dataset.pay===st.pay));
@@ -223,7 +236,7 @@ function renderSheet(){
     const num=(typeof newOrderId==='function')?newOrderId():String(Date.now()).slice(-6);
     const restName=items2.length?items2[0].c:'طلب';
     const lp=(typeof ME!=='undefined'&&ME&&ME.role==='customer')?ME.phone:ph;
-    const ord={id:num,n:nm,ph:lp,r:restName,a:z.n+' · '+ad+(lm?' · علامة مميزة: '+lm:''),z:z.n,amt:tt,fee:shipFee(z),pay:(st.pay==='cash'?'كاش':'أونلاين'),st:'new',cr:'',nt:((st.form.nt||'').trim()+(lp!==ph?' · رقم للتواصل: '+ph:'')).trim(),settled:false,ts:Date.now()};
+    const ord={id:num,n:nm,ph:lp,r:restName,a:z.n+' · '+ad+(lm?' · علامة مميزة: '+lm:''),z:z.n,amt:tt,fee:shipFee(z),pay:(st.pay==='cash'?'كاش':'أونلاين'),st:'new',cr:'',nt:((st.form.nt||'').trim()+(lp!==ph?' · رقم للتواصل: '+ph:'')).trim(),settled:false,ts:Date.now(),lat:(st.form.lat!=null?+st.form.lat:null),lng:(st.form.lng!=null?+st.form.lng:null),lblr:(st.form.lbl||'')};
     const btn=$('#doConfirm');
     if(btn&&btn.dataset.busy)return;
     if(btn){btn.dataset.busy='1';btn.textContent='جاري إرسال الطلب…';}
@@ -278,7 +291,7 @@ function renderCourier(){
     <div class="ocard is-${o.st}">
       <div class="oh"><span class="oid">أوردر رقم ${o.id}</span><span class="st ${o.st}">${STLBL[o.st]}</span></div>
       <div class="oname">${o.n}</div>
-      <div class="ostops"><span>🏪 استلام من: ${o.r}</span><span>🏠 تسليم: ${o.a}</span>${o.ph?`<span>📞 ${o.ph}</span>`:''}<span>💵 ${o.pay} · ${money(o.amt)}</span></div>
+      <div class="ostops"><span>🏪 استلام من: ${o.r}</span><span>🏠 تسليم: ${o.a}</span>${o.ph?`<span>📞 ${o.ph}</span>`:''}<span>💵 ${o.pay} · ${money(o.amt)}</span>${(o.lat!=null&&o.lng!=null)?`<span>📍 ${(+o.lat).toFixed(5)}, ${(+o.lng).toFixed(5)} · <a href="https://www.openstreetmap.org/?mlat=${o.lat}&mlon=${o.lng}#map=17/${o.lat}/${o.lng}" target="_blank" style="color:#e8b944">ملاحة</a></span>`:''}</div>
       <div class="ofoot"><span class="amt">${money(o.amt)}</span>
         <div class="acts">${(o.st==='new'||o.st==='assigned')?`<button class="go" data-st="onway" data-id="${o.id}">🛵 بدء التوصيل</button>`:''}<button class="ok" data-st="done" data-id="${o.id}">تم التسليم</button>
         <button class="wa" data-st="late" data-id="${o.id}">تأجيل</button>
@@ -407,12 +420,13 @@ function renderMyTrack(){
   const ll=[loc.lat,loc.lng];
   if(!MOK)MOK=L.marker(ll,{icon:mk()}).addTo(MOM).bindTooltip(o.cr);
   else MOK.setLatLng(ll);
-  if(window.MYPOS){
-    if(!MOCK)MOCK=L.marker(MYPOS,{icon:mkHome()}).addTo(MOM).bindTooltip('انت هنا');
-    else MOCK.setLatLng(MYPOS);
+  const home=(o.lat!=null&&o.lng!=null)?[+o.lat,+o.lng]:window.MYPOS;
+  if(home){
+    if(!MOCK)MOCK=L.marker(home,{icon:mkHome()}).addTo(MOM).bindTooltip('انت هنا');
+    else MOCK.setLatLng(home);
   }
   if(!MOM._fit){
-    const pts=[ll].concat(window.MYPOS?[MYPOS]:[]);
+    const pts=[ll].concat(home?[home]:[]);
     try{MOM.fitBounds(pts,{maxZoom:16,padding:[40,40]});}catch(e){MOM.setView(ll,15);}
     MOM._fit=1;
   }
@@ -456,4 +470,39 @@ function watchMyOrders(){
   const refresh=function(){if(typeof syncLoad==='function')syncLoad().then(function(){renderMyOrders();if(st.confirmed)renderSheet();}).catch(function(){});};
   try{if(!MYORD_CH){MYORD_CH=DB.channel('w-myord').on('postgres_changes',{event:'*',schema:'public',table:'orders'},refresh).subscribe();}}catch(e){}
   if(!MYORD_T){MYORD_T=setInterval(function(){if(typeof ME==='undefined'||!ME||ME.role!=='customer')return;refresh();},20000);}
+}
+
+/* ===== اختيار الموقع (اختياري) ===== */
+let PMAP=null, PMARK=null;
+function locLabelFrom(lat,lng){ return lat.toFixed(5)+','+lng.toFixed(5); }
+function openPickMap(){
+  const box=$('#locBox'); if(!box) return;
+  box.hidden=false;
+  if(!window.L){ $('#locTxt').textContent='الخريطة محتاجة اتصال بالإنترنت'; return; }
+  if(!PMAP){
+    PMAP=L.map('pickMap',{zoomControl:true,attributionControl:true}).setView([31.0409,31.3785],13);
+    L.tileLayer(TILE,{maxZoom:19,attribution:TILE_ATTR}).addTo(PMAP);
+    PMAP.on('click',function(e){ setPick(e.latlng.lat,e.latlng.lng); });
+  }
+  setTimeout(function(){try{PMAP.invalidateSize();}catch(e){}},80);
+  if(st.form.lat!=null){ setPick(st.form.lat,st.form.lng,true); }
+}
+function setPick(lat,lng,quiet){
+  st.form.lat=+lat; st.form.lng=+lng;
+  st.form.lbl=locLabelFrom(+lat,+lng);
+  if(window.L&&PMAP){
+    if(!PMARK) PMARK=L.marker([lat,lng],{icon:mkHome(),draggable:true}).addTo(PMAP);
+    else PMARK.setLatLng([lat,lng]);
+    PMARK.off('dragend');
+    PMARK.on('dragend',function(){const p=PMARK.getLatLng();setPick(p.lat,p.lng,true);});
+    PMAP.setView([lat,lng],16);
+  }
+  const t=$('#locTxt'); if(t) t.textContent='الموقع اتحدد: '+st.form.lbl;
+  if(!quiet) toast('الموقع اتحدد ✓');
+}
+function clearPick(){
+  st.form.lat=null; st.form.lng=null; st.form.lbl='';
+  if(PMARK&&PMAP){PMAP.removeLayer(PMARK);PMARK=null;}
+  const t=$('#locTxt'); if(t) t.textContent='دوس على الخريطة تحدّد مكانك';
+  renderSheet();
 }
