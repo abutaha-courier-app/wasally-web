@@ -55,35 +55,71 @@ function orderDrill(id){
       <div><span>الدفع</span><b>${esc(o.pay)}</b></div>
       <div><span>الحالة</span><b>${ASTL[o.st]||o.st}</b></div>
       <div><span>المندوب</span><b>${esc(o.cr||'لم يُوزّع')}</b></div>
+      <div><span>العلامة</span><b>${esc(o.lm||'—')}</b></div>
+      <div><span>الأصناف</span><b>${(o.items&&o.items.length)?o.items.map(x=>esc(x.name)+' × '+x.q).join('<br>'):'—'}</b></div>
       <div><span>ملاحظات</span><b>${esc(o.nt||'—')}</b></div>
       <div><span>الوقت</span><b>${o.ts?new Date(o.ts).toLocaleString('ar-EG',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—'}</b></div>
     </div>`);
 }
+let OQ='',OST='',OREST='',ODATE='';
+function ordFiltered(){
+  return ORDERS.filter(o=>{
+    if(OST&&o.st!==OST)return false;
+    if(OREST&&o.r!==OREST)return false;
+    if(ODATE){
+      const d=new Date(o.ts); const p=n=>String(n).padStart(2,'0');
+      if(`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`!==ODATE)return false;
+    }
+    if(OQ){
+      const q=OQ.toLowerCase();
+      const hay=[o.id,o.n,o.ph,o.a,o.r,o.z,o.cr,o.nt].join(' ').toLowerCase();
+      if(!hay.includes(q))return false;
+    }
+    return true;
+  });
+}
 function renderAOrders(){
   const el=$('#atab-orders');
-  el.innerHTML=`<div class="card"><div class="card-h"><b>إدارة الطلبات</b>
+  const list=ordFiltered();
+  el.innerHTML=`<div class="card"><div class="card-h"><b>إدارة الطلبات (${list.length} من ${ORDERS.length})</b>
     <button class="btn" id="addOrder">+ طلب يدوي</button></div>
-    <div class="tablewrap"><table class="at"><thead><tr><th>#</th><th>العميل</th><th>المطعم</th><th>المبلغ</th><th>الدفع</th><th>الحالة</th><th>المندوب</th><th></th></tr></thead>
-    <tbody>${ORDERS.map(o=>`<tr>
+    <div class="ofilters">
+      <input id="oQ" class="osearch" placeholder="ابحث برقم الأوردر أو اسم العميل أو التليفون" value="${esc(OQ)}">
+      <select id="oSt"><option value="">كل الحالات</option>${selOpts(Object.keys(ASTL),OST,k=>ASTL[k])}</select>
+      <select id="oR"><option value="">كل الشركاء</option>${selOpts(RESTS.map(r=>r.n),OREST)}</select>
+      <input id="oD" type="date" class="ltr" value="${esc(ODATE)}">
+      <button class="mbtn" id="oClear">مسح الفلاتر</button>
+    </div>
+    <div class="tablewrap"><table class="at"><thead><tr><th>#</th><th>العميل</th><th>الشريك</th><th>المبلغ</th><th>الدفع</th><th>الحالة</th><th>المندوب</th><th></th></tr></thead>
+    <tbody>${list.length?list.map(o=>`<tr>
       <td class="n rlink" data-d="${esc(o.id)}">${esc(o.id)}</td>
       <td><b>${esc(o.n)}</b><br><small class="ltr">${esc(o.ph||'')}</small></td>
       <td>${esc(o.r)}</td><td><b>${money(o.amt)}</b></td><td>${esc(o.pay)}</td>
       <td><select class="isel" data-st-sel="${esc(o.id)}">${selOpts(Object.keys(ASTL),o.st,k=>ASTL[k])}</select></td>
       <td><select class="isel" data-cr-sel="${esc(o.id)}"><option value="">—</option>${selOpts(COURIERS.map(c=>c.n),o.cr)}</select></td>
       <td class="acts2"><button class="mbtn" data-oe="${esc(o.id)}">تعديل</button><button class="mbtn danger" data-od="${esc(o.id)}">حذف</button></td>
-    </tr>`).join('')}</tbody></table></div></div>`;
-  el.querySelectorAll('[data-st-sel]').forEach(s=>s.onchange=()=>{
-    const o=ORDERS.find(x=>String(x.id)===s.dataset.stSel);o.st=s.value;
-    dbUpd('orders',{id:String(o.id)},{status:o.st});toast('حالة '+o.id+' → '+ASTL[o.st]);renderCourier();});
-  el.querySelectorAll('[data-cr-sel]').forEach(s=>s.onchange=()=>{
-    const o=ORDERS.find(x=>String(x.id)===s.dataset.crSel);o.cr=s.value;
-    dbUpd('orders',{id:String(o.id)},{courier:o.cr});toast('المندوب: '+(o.cr||'بدون'));renderCourier();});
+    </tr>`).join(''):'<tr><td colspan="8"><div class="empty">مفيش أوردرات مطابقة</div></td></tr>'}</tbody></table></div></div>`;
+  const q=el.querySelector('#oQ');
+  q.oninput=()=>{OQ=q.value.trim();const keep=q.selectionStart;renderAOrders();const nq=$('#oQ');nq.focus();try{nq.setSelectionRange(keep,keep);}catch(e){}};
+  el.querySelector('#oSt').onchange=e=>{OST=e.target.value;renderAOrders();};
+  el.querySelector('#oR').onchange=e=>{OREST=e.target.value;renderAOrders();};
+  el.querySelector('#oD').onchange=e=>{ODATE=e.target.value;renderAOrders();};
+  el.querySelector('#oClear').onclick=()=>{OQ='';OST='';OREST='';ODATE='';renderAOrders();};
+  el.querySelectorAll('[data-st-sel]').forEach(s=>s.onchange=async()=>{
+    const o=ORDERS.find(x=>String(x.id)===s.dataset.stSel);if(!o)return;
+    o.st=s.value;await dbUpd('orders',{id:String(o.id)},{status:o.st});
+    toast('حالة '+o.id+' → '+ASTL[o.st]);await syncLoad();renderAdmin();});
+  el.querySelectorAll('[data-cr-sel]').forEach(s=>s.onchange=async()=>{
+    const o=ORDERS.find(x=>String(x.id)===s.dataset.crSel);if(!o)return;
+    o.cr=s.value;await dbUpd('orders',{id:String(o.id)},{courier:o.cr});
+    toast('المندوب: '+(o.cr||'بدون'));await syncLoad();renderAdmin();});
   el.querySelectorAll('[data-oe]').forEach(b=>b.onclick=()=>orderForm(b.dataset.oe));
   el.querySelectorAll('[data-od]').forEach(b=>b.onclick=()=>{
-    const o=ORDERS.find(x=>String(x.id)===b.dataset.od);
-    confirmBox(`حذف الأوردر ${esc(o.id)} (${esc(o.n)}) نهائياً؟`,()=>{
-      ORDERS.splice(ORDERS.indexOf(o),1);dbDel('orders',{id:String(o.id)});
-      toast('اتحذف الأوردر '+o.id);renderAdmin();renderCourier();});});
+    const o=ORDERS.find(x=>String(x.id)===b.dataset.od);if(!o)return;
+    confirmBox(`حذف الأوردر <b>${esc(o.id)}</b> بتاع <b>${esc(o.n)}</b> نهائياً؟ الأوردر هيختفي من عند العميل والمندوب على طول.`,async()=>{
+      ORDERS.splice(ORDERS.indexOf(o),1);
+      await dbDel('orders',{id:String(o.id)});
+      toast('اتحذف الأوردر '+o.id);await syncLoad();renderAdmin();renderCourier();});});
   el.querySelectorAll('[data-d]').forEach(c=>c.onclick=()=>orderDrill(c.dataset.d));
   $('#addOrder').onclick=()=>orderForm(null);
 }
@@ -95,45 +131,91 @@ function confirmBox(msg,fn){
 }
 function orderForm(id){
   const o=id?ORDERS.find(x=>String(x.id)===String(id)):null;
+  let items=(o&&Array.isArray(o.items))?o.items.map(x=>({...x})):[];
   const c=openModal(`<div class="m-h"><b>${o?'تعديل أوردر '+esc(o.id):'إضافة طلب يدوي'}</b><button class="x" onclick="closeModal()">✕</button></div>
     ${fld('اسم العميل',`<input id="mN" value="${o?esc(o.n):''}">`)}
     ${fld('الموبايل',`<input id="mPh" class="ltr" inputmode="numeric" maxlength="11" value="${o?esc(o.ph||''):''}">`)}
     ${fld('العنوان',`<input id="mA" value="${o?esc(o.a):''}">`)}
     <div class="frow">
+      ${fld('العلامة المميزة',`<input id="mLm" value="${o?esc(o.lm||''):''}" placeholder="جنب مسجد النور">`)}
       ${fld('المنطقة',`<select id="mZ">${ZONES.map(z=>`<option value="${esc(z.n)}" data-f="${z.f}" ${o&&o.z===z.n?'selected':''}>${esc(z.n)} · ${z.f} ج.م</option>`).join('')}</select>`)}
-      ${fld('المطعم/المتجر',`<select id="mR">${selOpts(RESTS.map(r=>r.n),o?o.r:null)}</select>`)}
     </div>
     <div class="frow">
-      ${fld('الإجمالي (ج.م)',`<input id="mAmt" class="ltr" type="number" min="0" step="1" value="${o?o.amt:''}">`)}
+      ${fld('الشريك',`<select id="mR">${selOpts(RESTS.map(r=>r.n),o?o.r:null)}</select>`)}
+      ${fld('الحالة',`<select id="mSt">${selOpts(Object.keys(ASTL),o?o.st:'new',k=>ASTL[k])}</select>`)}
+    </div>
+    <div class="m-sec">أصناف الطلب</div>
+    <div class="iadd">
+      <select id="mPick"></select>
+      <input id="mQ" class="ltr" type="number" min="1" step="1" value="1">
+      <button class="mbtn" id="mAddItem">أضف</button>
+    </div>
+    <div id="mItems" class="ilist"></div>
+    <div class="frow">
       ${fld('التوصيل (ج.م)',`<input id="mFee" class="ltr" type="number" min="0" step="1" value="${o?(o.fee||0):ZONES[0].f}">`)}
+      ${fld('الإجمالي (ج.م)',`<input id="mAmt" class="ltr" type="number" min="0" step="1" value="${o?o.amt:''}">`)}
     </div>
     <div class="frow">
       ${fld('الدفع',`<select id="mPay">${selOpts(['كاش','أونلاين'],o?o.pay:'كاش')}</select>`)}
-      ${fld('الحالة',`<select id="mSt">${selOpts(Object.keys(ASTL),o?o.st:'new',k=>ASTL[k])}</select>`)}
+      ${fld('المندوب',`<select id="mCr"><option value="">—</option>${selOpts(COURIERS.map(x=>x.n),o?o.cr:'')}</select>`)}
     </div>
-    ${fld('المندوب',`<select id="mCr"><option value="">—</option>${selOpts(COURIERS.map(x=>x.n),o?o.cr:'')}</select>`)}
     ${fld('ملاحظات',`<input id="mNt" value="${o?esc(o.nt||''):''}">`)}
     <div class="err" id="mErr" hidden></div>
     <div class="m-acts"><button class="confirm" id="mSave">${o?'حفظ التعديلات':'إضافة الطلب'}</button></div>`);
-  c.querySelector('#mZ').onchange=e=>{const opt=e.target.selectedOptions[0];c.querySelector('#mFee').value=opt.dataset.f;};
-  c.querySelector('#mSave').onclick=()=>{
-    const v=k=>c.querySelector(k).value.trim();
-    const nm=v('#mN'),ph=v('#mPh').replace(/\D/g,''),ad=v('#mA'),amt=Math.round(+v('#mAmt')||0),fee=Math.round(+v('#mFee')||0);
+  const $c=s=>c.querySelector(s);
+  const pick=$c('#mPick'),listEl=$c('#mItems'),amtIn=$c('#mAmt'),feeIn=$c('#mFee');
+  function fillPick(){
+    const r=$c('#mR').value;
+    const ps=PRODUCTS.filter(p=>p.c===r);
+    pick.innerHTML=ps.length?ps.map(p=>`<option value="${p.id}">${esc(p.n)} · ${p.p} ج.م</option>`).join(''):'<option value="">مفيش أصناف للشريك ده</option>';
+  }
+  function itemsSum(){return items.reduce((a,x)=>a+(x.q|0)*(x.p|0),0);}
+  function renderItems(){
+    listEl.innerHTML=items.length?items.map((x,i)=>`<div class="irow">
+      <span class="iname">${esc(x.name)}</span>
+      <input class="iq ltr" type="number" min="1" step="1" value="${x.q}" data-iq="${i}">
+      <span class="ip">${money((x.q|0)*(x.p|0))}</span>
+      <button class="mbtn danger" data-idel="${i}">✕</button></div>`).join(''):'<div class="ihint">مفيش أصناف — تقدر تسجّل الطلب بالمبلغ بس</div>';
+    listEl.querySelectorAll('[data-iq]').forEach(inp=>inp.onchange=()=>{
+      const i=+inp.dataset.iq;items[i].q=Math.max(1,Math.round(+inp.value||1));renderItems();autoAmt();});
+    listEl.querySelectorAll('[data-idel]').forEach(b=>b.onclick=()=>{items.splice(+b.dataset.idel,1);renderItems();autoAmt();});
+  }
+  function autoAmt(){
+    if(!items.length)return;
+    amtIn.value=itemsSum()+Math.round(+feeIn.value||0);
+  }
+  fillPick();renderItems();autoAmt();
+  $c('#mR').onchange=()=>{fillPick();};
+  $c('#mZ').onchange=e=>{const opt=e.target.selectedOptions[0];feeIn.value=opt.dataset.f;autoAmt();};
+  feeIn.onchange=autoAmt;
+  $c('#mAddItem').onclick=()=>{
+    const pid=pick.value; if(!pid)return;
+    const p=PRODUCTS.find(x=>String(x.id)===String(pid)); if(!p)return;
+    const q=Math.max(1,Math.round(+$c('#mQ').value||1));
+    const ex=items.find(x=>String(x.id)===String(pid));
+    if(ex)ex.q+=q; else items.push({id:p.id,name:p.n,q:q,p:p.p});
+    $c('#mQ').value=1;renderItems();autoAmt();
+  };
+  $c('#mSave').onclick=async()=>{
+    const v=k=>$c(k).value.trim();
+    const nm=v('#mN'),ph=v('#mPh').replace(/\D/g,''),ad=v('#mA'),fee=Math.round(+v('#mFee')||0);
+    let amt=Math.round(+v('#mAmt')||0);
+    if(items.length)amt=itemsSum()+fee;
     let msg='';
     if(nm.length<3)msg='اكتب اسم العميل';
     else if(ph&&!/^01\d{9}$/.test(ph))msg='رقم الموبايل 11 رقم ويبدأ بـ 01';
     else if(!ad)msg='اكتب العنوان';
-    else if(amt<=0)msg='اكتب مبلغ صحيح';
-    if(msg){const e=c.querySelector('#mErr');e.textContent=msg;e.hidden=false;return;}
-    const vals={n:nm,ph:ph,a:ad,z:v('#mZ'),r:v('#mR'),amt:amt,fee:fee,pay:v('#mPay'),st:v('#mSt'),cr:v('#mCr'),nt:v('#mNt')};
-    if(o){Object.assign(o,vals);dbUpd('orders',{id:String(o.id)},orderRow(o));}
+    else if(amt<=0)msg='اكتب مبلغ صحيح أو أضف أصناف';
+    if(msg){const e=$c('#mErr');e.textContent=msg;e.hidden=false;return;}
+    const vals={n:nm,ph:ph,a:ad,lm:v('#mLm'),z:v('#mZ'),r:v('#mR'),amt:amt,fee:fee,pay:v('#mPay'),st:v('#mSt'),cr:v('#mCr'),nt:v('#mNt'),items:items};
+    if(o){Object.assign(o,vals);await dbUpd('orders',{id:String(o.id)},orderRow(o));}
     else{
       const ord={id:newOrderId(),...vals,settled:false,ts:Date.now()};
-      ORDERS.unshift(ord);dbIns('orders',orderRow(ord));
-      let cu=CUSTOMERS.find(x=>x.ph===ph);
-      if(ph&&!cu){CUSTOMERS.push({id:Date.now(),n:nm,ph:ph});dbIns('customers',{name:nm,phone:ph});}
+      ORDERS.unshift(ord);await dbIns('orders',orderRow(ord));
+      if(ph&&!CUSTOMERS.find(x=>x.ph===ph)){CUSTOMERS.push({id:Date.now(),n:nm,ph:ph});dbIns('customers',{name:nm,phone:ph});}
     }
-    closeModal();toast(o?'تم حفظ التعديلات':'اتضاف الطلب');renderAdmin();renderCourier();
+    closeModal();toast(o?'تم حفظ التعديلات':'اتضاف الطلب');
+    await syncLoad();renderAdmin();renderCourier();
   };
 }
 document.addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
