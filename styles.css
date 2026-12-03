@@ -46,7 +46,7 @@ body{
 @media(min-width:561px){.view{animation-name:fadeUp}}
 .view.on{display:block}
 @keyframes fade{from{opacity:0}to{opacity:1}}
-.stage{display:grid;grid-template-columns:430px 1fr;gap:34px;align-items:start}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);gap:34px;align-items:start;justify-items:center}
 @media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
 .phone{position:relative;width:100%;max-width:430px;margin:0 auto;padding:11px;
   border-radius:46px;background:linear-gradient(180deg,#1b160e,#080604);
