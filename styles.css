@@ -31,8 +31,8 @@ body{
 .logo.sm{width:26px;height:26px;border-radius:50%;padding:2px}
 .bname b{display:block;font-size:16px;font-weight:800;letter-spacing:-.2px}
 .bname small{color:var(--mut);font-size:11px}
-.tabs{display:flex;gap:6px;margin-inline-start:auto;background:rgba(255,255,255,.045);
-  padding:5px;border-radius:14px;border:1px solid var(--line2);overflow-x:auto;max-width:100%}
+.tabs{display:flex;gap:5px;margin-inline-start:0;margin-inline-end:auto;background:rgba(255,255,255,.045);
+  padding:5px;border-radius:14px;border:1px solid var(--line2);overflow:visible;max-width:100%;flex-wrap:nowrap;flex:0 0 auto}
 .tab{border:0;background:transparent;color:var(--mut);font-family:inherit;font-size:13.5px;
   font-weight:600;padding:9px 15px;border-radius:10px;cursor:pointer;transition:.25s;white-space:nowrap}
 .tab:hover{color:var(--ink)}
@@ -326,8 +326,9 @@ td.n{color:var(--mut);font-size:11px}
   .wrap{padding:12px 10px 40px}
   .top{padding:8px 10px;gap:8px}
   .bname small{display:none}
-  .tabs{order:3;width:100%;margin-inline-start:0;justify-content:center}
-  .chip.demo{order:2;margin-inline-start:auto;font-size:10px;padding:5px 9px}
+  .tabs{order:0;width:auto;margin-inline-start:0;margin-inline-end:auto;justify-content:flex-start;flex-wrap:nowrap;padding:4px;gap:4px;border-radius:12px}
+  .tab{font-size:12px;padding:7px 12px;border-radius:9px}
+  .chip.demo{display:none}
   .logo{width:32px;height:32px;border-radius:11px}
   .bname b{font-size:14px}
   #v-customer .stage{gap:16px}
@@ -626,3 +627,9 @@ dialog.sheet button{min-height:46px}
   .grid .price{font-size:10.5px}
   .grid .add{width:22px;height:22px;font-size:13px}
 }
+
+
+/* ---------- دخول الإدارة: رابط هادي على شاشات الدخول ---------- */
+.adminkey{display:block;margin:12px auto 0;background:none;border:0;color:#7d7159;font-family:inherit;
+  font-size:11.5px;cursor:pointer;padding:6px 10px;border-radius:8px;text-decoration:underline;text-underline-offset:3px}
+.adminkey:hover{color:#c8b184}

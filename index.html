@@ -13,7 +13,7 @@
 <link rel="icon" href="logo.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="styles.css?v=1796275100">
+<link rel="stylesheet" href="styles.css?v=1796276000">
 <link rel="stylesheet" href="vendor/leaflet.css">
 </head>
 <body>
@@ -29,9 +29,8 @@
     <div class="bname"><b>وصلي</b><small>نظام توصيل متكامل</small></div>
   </div>
   <nav class="tabs" id="tabs">
-    <button class="tab on" data-view="customer">تطبيق العميل</button>
-    <button class="tab" data-view="courier">تطبيق المندوب</button>
-    <button class="tab" data-view="admin">لوحة التحكم</button>
+    <button class="tab on" data-view="customer">عميل</button>
+    <button class="tab" data-view="courier">مندوب</button>
   </nav>
   <div class="chip demo">ديمو تجريبي · بيانات وهمية</div>
 </header>
@@ -51,6 +50,7 @@
         <div class="err" id="cErr" hidden></div>
         <button class="confirm" id="cLogin">دخول</button>
         <div class="hint">لو انت مندوب اختار «تطبيق المندوب» من فوق</div>
+        <button class="adminkey" id="admKeyC" type="button">دخول الإدارة</button>
       </div>
     </div>
   </section>
@@ -68,6 +68,7 @@
         <div class="err" id="kErr" hidden></div>
         <button class="confirm" id="kLogin">دخول</button>
         <div class="hint">لو انت عميل اختار «تطبيق العميل» من فوق</div>
+        <button class="adminkey" id="admKeyK" type="button">دخول الإدارة</button>
       </div>
     </div>
   </section>
@@ -162,6 +163,7 @@
         <div class="err" id="aErr" hidden></div>
         <button class="confirm" id="doLogin">دخول</button>
         <div class="hint">نسخة تجريبية · بيانات وهمية</div>
+        <button class="adminkey" id="admBack" type="button">رجوع</button>
       </div>
     </div>
     <div id="adminPanel" hidden>
@@ -212,10 +214,10 @@
 <div class="toast" id="toast"></div>
 <script defer src="vendor/leaflet.js"></script>
 <script src="vendor/supabase.js"></script>
-<script src="app.min.js?v=1796275000"></script>
-<script src="admin.min.js?v=1796275000"></script>
-<script src="admin2.min.js?v=1796275000"></script>
-<script src="admin3.min.js?v=1796275000"></script>
-<script src="sync.min.js?v=1796275000"></script>
+<script src="app.min.js?v=1796276000"></script>
+<script src="admin.min.js?v=1796276000"></script>
+<script src="admin2.min.js?v=1796276000"></script>
+<script src="admin3.min.js?v=1796276000"></script>
+<script src="sync.min.js?v=1796276000"></script>
 </body>
 </html>

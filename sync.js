@@ -10,12 +10,26 @@ const SESS_KEY='w_sess';
 function saveSess(s){try{if(!s||!s.access_token)return;localStorage.setItem(SESS_KEY,JSON.stringify({a:s.access_token,r:s.refresh_token,e:(s.user&&s.user.email)||'',x:s.expires_at||0}));}catch(e){}}
 function readSess(){try{return JSON.parse(localStorage.getItem(SESS_KEY)||'null');}catch(e){return null;}}
 function bridgeSess(){try{if(window.WasallyBridge&&WasallyBridge.getAuth){const j=JSON.parse(WasallyBridge.getAuth()||'null');if(j&&j.access_token&&j.refresh_token)return {a:j.access_token,r:j.refresh_token,e:j.email||'',x:j.expires_at||0};}}catch(e){}return null;}
+const LOGOUT_KEY='w_loggedout';
 async function restoreSession(){
-  try{const cur=await DB.auth.getSession();if(cur&&cur.data&&cur.data.session){saveSess(cur.data.session);return cur.data.session;}}catch(e){}
-  const cands=[readSess(),bridgeSess()].filter(Boolean);
-  for(const c of cands){
+  if(!DB)return null;
+  /* لو المستخدم خرج بنفسه: مفيش رجوع تلقائي للجلسة غير بعد دخول جديد */
+  try{if(localStorage.getItem(LOGOUT_KEY)==='1')return null;}catch(e){}
+  const grab=()=>{try{return [readSess(),bridgeSess()].filter(Boolean);}catch(e){return [];}};
+  const attempt=async c=>{
     try{const r=await DB.auth.setSession({access_token:c.a,refresh_token:c.r});if(r&&r.data&&r.data.session){saveSess(r.data.session);return r.data.session;}}catch(e){}
-  }
+    return null;
+  };
+  /* 1) نسختنا المحفوظة لو توكنها لسه صالح: رجّعها من غير تجديد (مفيش استهلاك لتوكن التجديد) */
+  const now=Date.now()/1000;
+  for(const c of grab()){ if(c.a&&c.x&&+c.x>now+60){const s=await attempt(c);if(s)return s;} }
+  /* 2) نسخة مكتبة سوبابيز نفسها */
+  try{const cur=await DB.auth.getSession();if(cur&&cur.data&&cur.data.session){saveSess(cur.data.session);return cur.data.session;}}catch(e){}
+  /* 3) أي نسخة متاحة (جدّد لو محتاج) */
+  for(const c of grab()){const s=await attempt(c);if(s)return s;}
+  /* 4) استنى لحظة: ممكن تاب تاني/التطبيق لسه بيجدّد، وبعدها جرّب تاني بنسخة جديدة */
+  await new Promise(r=>setTimeout(r,1600));
+  for(const c of grab()){const s=await attempt(c);if(s)return s;}
   return null;
 }
 const mapOrder=o=>({id:String(o.id),n:o.name,ph:o.phone,a:o.address,z:o.zone,r:o.restaurant,
@@ -233,11 +247,15 @@ async function appLogin(role,email,pw,allowSignup){
     if(sg.error||!sg.data.session){fail(role==='customer'?'الكود غلط لرقم الموبايل ده':'بيانات الدخول غلط');return;}
     r={data:sg.data,error:null};
   }
-  if(r.error||!r.data.session){fail('بيانات الدخول غلط. اتأكد من الإيميل وكلمة السر');return;}
+  if(r.error||!r.data.session){
+    fail(role==='admin'?'كلمة السر غلط. اتأكد من البريد الإلكتروني وكلمة السر'
+      :(role==='courier'?'كلمة السر غلط. اتأكد من رقم الموبايل وكلمة السر':'بيانات الدخول غلط، حاول تاني'));
+    return;}
   let me=null;
   try{me=meFrom(r.data.session);}catch(e){}
   if(!me){fail('الحساب ده مش مظبوط، كلّم الإدارة');return;}
   ME=me;SEEN=null;
+  try{localStorage.removeItem(LOGOUT_KEY);}catch(e){}
   try{saveSess(r.data.session);}catch(e){}
   try{await afterLogin();}catch(e){console.warn('afterLogin',e);}
   try{const stuck=document.querySelector('#v-clogin.on,#v-klogin.on,#v-admin.on');if(stuck)show(ROLE_VIEW[me.role]);}catch(e){}
@@ -246,14 +264,23 @@ async function appLogin(role,email,pw,allowSignup){
     :(role==='admin'?'أهلاً بيك في لوحة تحكم وصلي':(role==='courier'?'أهلاً بيك يا مندوب':'أهلاً بيك في وصلي')));
 }
 async function authSignOut(){
-  stopShare();unsubscribe();
+  /* 1) علّم إن ده خروج يدوي — يمنع أي رجوع تلقائي للجلسة */
+  try{localStorage.setItem(LOGOUT_KEY,'1');}catch(e){}
+  try{stopShare();}catch(e){}
+  try{unsubscribe();}catch(e){}
+  /* 2) شيل توكن الإشعارات بتاع الحساب */
   try{await clearFcmToken();}catch(e){}
+  /* 3) بلّغ التطبيق (WebView) يمسح نسخته من الجلسة */
   try{if(window.WasallyBridge&&WasallyBridge.onLogout)WasallyBridge.onLogout();}catch(e){}
-  try{if(DB)await DB.auth.signOut();}catch(e){}
+  /* 4) امسح جلسة سوبابيز نفسها (محليًا) */
+  try{if(DB)await DB.auth.signOut({scope:'local'});}catch(e){}
+  /* 5) امسح نسختنا + أي أثر للتوكن في التخزين */
   try{localStorage.removeItem(SESS_KEY);}catch(e){}
+  try{Object.keys(localStorage).filter(k=>k.startsWith('sb-')&&k.indexOf('-auth-token')>=0).forEach(k=>localStorage.removeItem(k));}catch(e){}
+  try{sessionStorage.clear();}catch(e){}
   ME=null;SEEN=null;Object.keys(auth).forEach(k=>auth[k]=false);
   replaceArr(ORDERS,[]);replaceArr(COURIERS,[]);replaceArr(CUSTOMERS,[]);LOCS=[];
-  renderAllViews();
+  try{renderAllViews();}catch(e){}
 }
 
 /* ---- courier location sharing ---- */
@@ -339,10 +366,16 @@ function renderAMap(){
     const sess=await restoreSession();
     if(sess){
       ME=meFrom(sess);
-      const h=location.hash||'';
-      const home={customer:['','#welcome','#customer','#clogin'],courier:['#courier','#klogin'],admin:['#admin','#admin-dash']}[ME.role]||[];
-      auth[ME.role]=true;await syncLoad();subscribe();bridgeAuth();
-      if(home.includes(h))show(ROLE_VIEW[ME.role]);
+      auth[ME.role]=true;
+      try{await syncLoad();}catch(e){}
+      try{subscribe();}catch(e){}
+      try{bridgeAuth();}catch(e){}
+      /* مهم: أي صفحة بتتفتح والدخول شغال لازم تفتح على شاشة صاحب الحساب،
+         مش على شاشة دخول ولا على شاشة دور تاني */
+      try{
+        if(typeof guardRoute==='function'){if(!guardRoute()){/* الشاشة الحالية بتاعة الدور فعلاً */}}
+        else show(ROLE_VIEW[ME.role]);
+      }catch(e){try{show(ROLE_VIEW[ME.role]);}catch(_){}}
     }else{ const b=$('#syncChip'); if(b){b.textContent='● مباشر · متزامن';b.classList.add('live');} }
   }catch(e){console.warn('init',e);}
 })();

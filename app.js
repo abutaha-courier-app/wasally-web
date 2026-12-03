@@ -383,6 +383,22 @@ function show(v){
   if(view==='admin'){$('#adminLogin').hidden=dash;$('#adminPanel').hidden=!dash;if(dash&&typeof renderAdmin==='function')renderAdmin();}
   if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);
 }
+/* ---- حارس التوجيه: الحساب هو اللي بيحدد الشاشة، مش التاب ----
+   أي صفحة بتتفتح والدخول شغال: لو الشاشة الحالية مش من شاشات الدور، نروح لشاشة الدور. */
+const ROLE_VIEWS={customer:['v-customer','v-myorders'],courier:['v-courier'],admin:['v-admin-dash']};
+function guardRoute(){
+  try{
+    if(typeof ME==='undefined'||!ME)return false;
+    const cur=(document.querySelector('.view.on')||{}).id||'';
+    const ok=(ROLE_VIEWS[ME.role]||[]).includes(cur);
+    if(!ok){show(ROLE_VIEW[ME.role]);return true;}
+  }catch(e){}
+  return false;
+}
+window.addEventListener('hashchange',()=>{setTimeout(guardRoute,0);});
+/* دخول الإدارة من أي شاشة دخول (عميل أو مندوب) — من غير تاب ظاهر للناس */
+['#admKeyC','#admKeyK'].forEach(sel=>{const b=$(sel);if(b)b.onclick=()=>show('admin');});
+(function(){const b=$('#admBack');if(b)b.onclick=()=>show('customer');})();
 function goto(v){
   if(v==='customer'&&!auth.customer)v='clogin';
   if(v==='courier'&&!auth.courier)v='klogin';
@@ -440,8 +456,11 @@ if(cartDemo||doneDemo){renderCartBar();renderProducts();openSheet();}
 if(doneDemo){st.confirmed={no:'1058',total:465,courier:'أحمد سمير',pay:'cash'};renderSheet();}
 
 /* logout */
-function logout(role){
-  if(typeof authSignOut==='function')authSignOut();auth[role]=false;closeSheet();closeModal&&closeModal();
+async function logout(role){
+  try{closeSheet();}catch(e){}
+  try{closeModal&&closeModal();}catch(e){}
+  try{if(typeof authSignOut==='function')await authSignOut();}catch(e){}
+  auth[role]=false;
   if(typeof st!=='undefined')st.confirmed=null;
   show(role==='admin'?'admin':(role==='courier'?'klogin':'clogin'));
   toast('تم تسجيل الخروج');
