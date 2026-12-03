@@ -54,7 +54,8 @@ function renderAMoney(){
   const names=[...new Set(todayAll.map(o=>o.cr||''))];
   const rows=names.map(nm=>{
     const os=todayAll.filter(o=>(o.cr||'')===nm), dn=os.filter(o=>o.st==='done');
-    return {nm:nm||'بدون مندوب',n:os.length,v:sumAmt(os),d:dn.length,cm:commTotal(dn)};
+    const cash=dn.filter(o=>o.pay==='كاش').reduce((a,o)=>a+(o.amt||0),0);
+    return {nm:nm||'بدون مندوب',n:os.length,v:sumAmt(os),d:dn.length,cm:commTotal(dn),cash:cash};
   }).sort((a,b)=>b.v-a.v);
   const sumN=rows.reduce((a,r)=>a+r.n,0),sumV=rows.reduce((a,r)=>a+r.v,0),
         sumD=rows.reduce((a,r)=>a+r.d,0),sumC=rows.reduce((a,r)=>a+r.cm,0);
@@ -67,9 +68,11 @@ function renderAMoney(){
       <div class="kpi t"><small>اتسلّم</small><b>${tDone.length}</b></div>
       <div class="kpi c"><small>عمولة المسلّم</small><b>${money(tComm)}</b></div>
     </div>
-    <div class="tablewrap"><table class="at"><thead><tr><th>المندوب</th><th>أوردرات</th><th>القيمة</th><th>اتسلّم</th><th>العمولة</th></tr></thead><tbody>
-    ${rows.map(r=>`<tr><td><b>${esc(r.nm)}</b></td><td>${r.n}</td><td><b>${money(r.v)}</b></td><td>${r.d}</td><td>${money(r.cm)}</td></tr>`).join('')||'<tr><td colspan="5"><div class="empty">مفيش أوردرات النهاردة</div></td></tr>'}
-    <tr style="border-top:2px solid rgba(224,169,43,.35)"><td><b>المجموع</b></td><td><b>${sumN}</b></td><td><b>${money(sumV)}</b></td><td><b>${sumD}</b></td><td><b>${money(sumC)}</b></td></tr>
+    <div class="tablewrap"><table class="at"><thead><tr><th>المندوب</th><th>أوردرات</th><th>القيمة</th><th>اتسلّم</th><th>كاش</th><th>العمولة</th><th>التقفيل</th></tr></thead><tbody>
+    ${rows.map(r=>{const cl=CLOSINGS.find(c=>c.courier===r.nm&&c.day===dayKey());
+      return `<tr><td><b>${esc(r.nm)}</b></td><td>${r.n}</td><td><b>${money(r.v)}</b></td><td>${r.d}</td><td>${money(r.cash)}</td><td>${money(r.cm)}</td>
+      <td>${r.nm==='بدون مندوب'?'—':(cl?'<b style="color:#7df0c4">✓ مقفلة</b>':`<button class="mbtn" data-close="${esc(r.nm)}">تقفيل</button>`)}</td></tr>`;}).join('')||'<tr><td colspan="7"><div class="empty">مفيش أوردرات النهاردة</div></td></tr>'}
+    <tr style="border-top:2px solid rgba(224,169,43,.35)"><td><b>المجموع</b></td><td><b>${sumN}</b></td><td><b>${money(sumV)}</b></td><td><b>${sumD}</b></td><td><b>${money(rows.reduce((a,r)=>a+r.cash,0))}</b></td><td><b>${money(sumC)}</b></td><td></td></tr>
     </tbody></table></div>
     <div class="recon"><div class="rrow ${dayOk?'ok':'bad'}"><span>${dayOk?'✓':'✗'} مجموع صفوف المناديب = إجمالي اليوم</span><b class="ltr">${sumN}/${tCount} · ${money(sumV)} · ${money(sumC)}</b></div></div></div>
   <div class="kpis">
@@ -97,6 +100,13 @@ function renderAMoney(){
     </tbody></table></div></div>
   <div class="card"><div class="card-h"><b>مراجعة الحسابات</b><small>${R.ok?'✓ كل الأرقام متطابقة':'⚠ في فرق'}</small></div>
     <div class="recon">${R.res.map(r=>`<div class="rrow ${r.ok?'ok':'bad'}"><span>${r.ok?'✓':'✗'} ${r.t}</span><b class="ltr">${money(r.a)} = ${money(r.b)}</b></div>`).join('')}</div></div>`;
+  el.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{
+    const nm=b.dataset.close, r=rows.find(x=>x.nm===nm); if(!r)return;
+    confirmBox(`تقفيل تقفيلة <b>${esc(nm)}</b> النهاردة؟<br><small>أوردرات ${r.n} · اتسلّم ${r.d} · كاش ${money(r.cash)} · عمولة ${money(r.cm)} · الصافي ${money(r.cash-r.cm)}</small><br>بعد التقفيل أرقام اليوم بتتثبّت وشاشة المندوب بتبدأ يوم جديد.`,async()=>{
+      const rr=await dbIns('courier_closings',{courier:nm,day:dayKey(),orders_count:r.n,delivered_count:r.d,cash:r.cash,commission:r.cm,total:r.cash-r.cm,closed_by:(typeof ME!=='undefined'&&ME&&ME.email)||'admin'});
+      if(rr&&rr.error){toast('مش قادرين نقفل: '+String(rr.error.message||'').slice(0,40));return;}
+      toast('اتقفلت تقفيلة '+nm);await syncLoad();renderAdmin();});
+  });
   renderMoneyCouriers(F);
 }
 function renderMoneyCouriers(F){

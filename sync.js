@@ -113,11 +113,13 @@ async function loadCatalog(){
 }
 async function loadPrivate(){
   if(!DB||!ME)return;
-  const [o,c,cu]=await Promise.all([DB.from('orders').select('*').order('ts',{ascending:false}),
-    DB.from('couriers').select('*').order('id'),DB.from('customers').select('*').order('id')]);
+  const [o,c,cu,cl]=await Promise.all([DB.from('orders').select('*').order('ts',{ascending:false}),
+    DB.from('couriers').select('*').order('id'),DB.from('customers').select('*').order('id'),
+    DB.from('courier_closings').select('*')]);
   if(!o.error)replaceArr(ORDERS,o.data.map(mapOrder));
   if(!c.error)replaceArr(COURIERS,c.data.map(mapCourier));
   if(!cu.error)replaceArr(CUSTOMERS,cu.data.map(mapCustomer));
+  if(cl&&!cl.error&&typeof CLOSINGS!=='undefined')replaceArr(CLOSINGS,(cl.data||[]).map(x=>({courier:x.courier,day:x.day,orders:x.orders_count,delivered:x.delivered_count,cash:x.cash,commission:x.commission,total:x.total,closedAt:x.closed_at,closedBy:x.closed_by})));
   await loadLocs();
 }
 async function loadLocs(){

@@ -105,6 +105,7 @@ const CUSTOMERS=[
  {id:3,n:'كريم فؤاد',ph:'01012340003'},{id:4,n:'هبة مصطفى',ph:'01012340004'},
  {id:5,n:'أنس عبد الرحمن',ph:'01012340005'},{id:6,n:'مي حسن',ph:'01012340006'}
 ];
+let CLOSINGS=[];
 let ORDERS=[
  {id:'1048',n:'محمد السيد',r:'مطعم البرنس',a:'شارع الجيش، قها · عمارة 12، الدور 3',amt:210,fee:15,pay:'كاش',st:'new',cr:'أحمد سمير',nt:'',settled:false,ts:Date.now()-10*60000},
  {id:'1047',n:'سارة أحمد',r:'كشري التحرير',a:'تقسيم الشهداء، قها · بلوك 5',amt:85,fee:15,pay:'أونلاين',st:'new',cr:'',nt:'',settled:false,ts:Date.now()-40*60000},
@@ -378,11 +379,44 @@ function closeSheet(){
   try{sh.removeAttribute('open');sh.classList.remove('on','fb');document.body.classList.remove('lock','co-open');}catch(e){}
 }
 
+const dayKey=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());};
+function myClosing(){
+  const myC=(typeof ME!=='undefined'&&ME&&ME.courier)?ME.courier:'';
+  const day=dayKey();
+  return (typeof CLOSINGS!=='undefined'?CLOSINGS:[]).find(c=>c.courier===myC&&c.day===day)||null;
+}
+function courierDayFigures(){
+  const myC=(typeof ME!=='undefined'&&ME&&ME.courier)?ME.courier:'';
+  const cl0=myClosing(), cut0=cl0?new Date(cl0.closedAt||0).getTime():0;
+  const today=ORDERS.filter(o=>o.cr===myC&&isToday(o)&&(o.ts||0)>cut0&&o.st!=='cancel'&&o.st!=='rej');
+  const done=today.filter(o=>o.st==='done');
+  const cash=done.filter(o=>o.pay==='كاش').reduce((a,o)=>a+(o.amt||0),0);
+  const comm=commTotal(done);
+  return {orders:today.length,delivered:done.length,cash:cash,commission:comm,net:cash-comm};
+}
+function courierClose(){
+  const f=courierDayFigures(), cl=myClosing();
+  const row=(l,v,cls)=>`<div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07)"><span>${l}</span><b class="${cls||''}">${v}</b></div>`;
+  const use=cl?{orders:cl.orders,delivered:cl.delivered,cash:cl.cash,commission:cl.commission,net:cl.total}:f;
+  openModal(`<div class="m-h"><b>🧾 تقفيلة يوم ${dayKey()}</b><button class="x" onclick="closeModal()">✕</button></div>
+    <div style="margin-top:6px">
+      ${row('أوردرات النهاردة',use.orders)}
+      ${row('اتسلّم',use.delivered)}
+      ${row('كاش محصّل',money(use.cash))}
+      ${row('عمولتي',money(use.commission),'c')}
+      ${row('الصافي اللي عليّا للشركة',money(use.net),'t')}
+    </div>
+    <p class="mp" style="margin-top:12px">${cl?'✅ التقفيلة اتقفلت من الإدارة · '+new Date(cl.closedAt||'').toLocaleString('ar-EG')+' — أرقام اليوم ثابتة ومش بتتغير.':'⏳ لسه مستنية تقفيل الإدارة. الأرقام دي بتتحسب من أوردراتك النهاردة بس.'}</p>
+    <div class="m-acts"><button class="mbtn" onclick="closeModal()">تمام</button></div>`);
+}
 function renderCourier(){
   /* أرقام المندوب = أوردراته هو بس، النهاردة بس، من نفس مصدر الحسابات (commOf) */
   const myC=(typeof ME!=='undefined'&&ME&&ME.courier)?ME.courier:'';
   const mine=myC?ORDERS.filter(o=>o.cr===myC):ORDERS;
-  const today=mine.filter(isToday);
+  /* بعد ما الإدارة تقفل اليوم، شاشة المندوب بتفضى وتبدأ يوم جديد؛ الأوردرات نفسها بتفضل في سجلات الإدارة */
+  const cl=myClosing();
+  const cut=cl?new Date(cl.closedAt||0).getTime():0;
+  const today=mine.filter(o=>isToday(o)&&(o.ts||0)>cut);
   const done=today.filter(o=>o.st==='done');
   const coll=done.filter(o=>o.pay==='كاش').reduce((a,o)=>a+(o.amt||0),0);
   $('#cKpis').innerHTML=[
@@ -401,6 +435,8 @@ function renderCourier(){
     ob.className='chip '+(on?'live':'off');
     ob.dataset.bound='1';
     ob.onclick=()=>{if(typeof setOnline==='function')setOnline(!on);};
+    var cb=document.getElementById('kClose');
+    if(cb)cb.onclick=()=>{try{courierClose();}catch(e){toast('مش قادرين نفتح التقفيلة دلوقتي');}};
     /* الموقع اختياري: المفتاح شغال من غيره. بنوضّح بس إن الخريطة مش هتشتغل */
     (function(){
       var why=document.getElementById('kOnlineWhy');
@@ -416,7 +452,7 @@ function renderCourier(){
       }).catch(function(){});
     })();
   }
-  $('#cOrders').innerHTML=ORDERS.map(o=>`
+  $('#cOrders').innerHTML=today.map(o=>`
     <div class="ocard is-${o.st}">
       <div class="oh"><span class="oid">أوردر رقم ${o.id}</span><span class="st ${o.st}">${STLBL[o.st]}</span></div>
       <div class="oname">${o.n}</div>
