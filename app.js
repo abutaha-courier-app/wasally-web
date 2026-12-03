@@ -389,6 +389,7 @@ function renderCourier(){
     const on=!!(row&&row.on);
     ob.textContent=on?'● متاح':'○ مش متاح';
     ob.className='chip '+(on?'live':'off');
+    ob.dataset.bound='1';
     ob.onclick=()=>{if(typeof setOnline==='function')setOnline(!on);};
   }
   $('#cOrders').innerHTML=ORDERS.map(o=>`
@@ -771,3 +772,15 @@ document.addEventListener('click',function(ev){
     pull=0;
   },{passive:true});
 })();
+
+
+/* شبكة أمان: لو ربط زرار «متاح/مش متاح» ماحصلش لأي سبب، الزرار يفضل شغال ويطلّع رسالة */
+document.addEventListener('click',function(e){
+  try{
+    var b=e.target&&e.target.closest?e.target.closest('#kOnline'):null;
+    if(!b||b.dataset.bound==='1')return;
+    if(typeof setOnline!=='function'){if(typeof toast==='function')toast('الشاشة لسه بتحمّل · جرّب تاني');return;}
+    var row=(typeof myCourierRow==='function')?myCourierRow():null;
+    setOnline(!(row&&row.on));
+  }catch(err){}
+},true);
