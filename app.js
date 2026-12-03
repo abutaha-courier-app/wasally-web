@@ -780,3 +780,39 @@ document.addEventListener('click',function(e){
     setOnline(!(row&&row.on));
   }catch(err){}
 },true);
+
+/* ===== إشعار مرة واحدة: كلمة السر اتغيّرت من الإدارة ===== */
+function pwdChangedNotice(){
+  try{
+    if(typeof ME==='undefined'||!ME||ME.role!=='customer'||!ME.pwdAt)return;
+    try{if(localStorage.getItem('w_pwd_seen')===ME.pwdAt)return;}catch(e){}
+    if(document.getElementById('pwdNote'))return;
+    const host=document.getElementById('v-customer');
+    if(!host||!host.offsetParent)return;
+    const d=document.createElement('div');
+    d.id='pwdNote';d.className='pwdnote';
+    d.innerHTML='<div class="pn-t">🔑 كلمة السر بتاعتك اتغيّرت من الإدارة. لو مش انت اللي طلبتها، غيّرها حالاً.</div>'
+      +'<div class="pn-a"><button id="pnChg">غيّر كلمة السر</button><button id="pnOk">تمام</button></div>';
+    host.prepend(d);
+    const mark=()=>{try{localStorage.setItem('w_pwd_seen',ME.pwdAt);}catch(e){}};
+    document.getElementById('pnOk').onclick=()=>{mark();d.remove();};
+    document.getElementById('pnChg').onclick=()=>{openPwdChange(mark);};
+  }catch(e){}
+}
+function openPwdChange(mark){
+  if(typeof openModal!=='function')return;
+  const c=openModal(`<div class="m-h"><b>غيّر كلمة السر</b><button class="x" onclick="closeModal()">✕</button></div>
+    ${fld('كلمة السر الجديدة',`<input id="cpNew" class="ltr" type="text" autocomplete="new-password" placeholder="6 حروف على الأقل">`)}
+    <div class="err" id="cpErr" hidden></div>
+    <div class="m-acts"><button class="confirm" id="cpSave">حفظ</button></div>`);
+  const bad=m=>{const e=c.querySelector('#cpErr');e.textContent=m;e.hidden=false;};
+  c.querySelector('#cpSave').onclick=async()=>{
+    const pw=c.querySelector('#cpNew').value.trim();
+    if(pw.length<6)return bad('كلمة السر 6 حروف على الأقل');
+    const b=c.querySelector('#cpSave');b.disabled=true;b.textContent='بنحفظ…';
+    let ok=false;
+    try{const r=await DB.auth.updateUser({password:pw});ok=!(r&&r.error);if(!ok)bad('مش قادرين نغيّر كلمة السر · جرّب تاني');}catch(e){bad('مش قادرين نغيّر كلمة السر · جرّب تاني');}
+    b.disabled=false;b.textContent='حفظ';
+    if(ok){try{if(mark)mark();}catch(e){}try{const d=document.getElementById('pwdNote');if(d)d.remove();}catch(e){}closeModal();toast('كلمة السر اتغيّرت ✓');}
+  };
+}

@@ -48,7 +48,7 @@ STLBL.assigned='اتوزّع';STLBL.onway='في الطريق';STLBL.cancel=STLBL
 if(typeof ASTL!=='undefined'){ASTL.assigned='اتوزّع';ASTL.onway='في الطريق';}
 
 const meFrom=s=>{const u=s&&s.user;if(!u)return null;const m=u.app_metadata||{};
-  return {email:u.email,uid:u.id||'',role:m.role||'customer',courier:m.courier||'',phone:(u.email||'').split('@')[0],token:s.access_token,refresh:s.refresh_token,exp:s.expires_at};};
+  return {email:u.email,uid:u.id||'',role:m.role||'customer',courier:m.courier||'',phone:(u.email||'').split('@')[0],pwdAt:(u.user_metadata&&u.user_metadata.pwd_reset_at)||'',token:s.access_token,refresh:s.refresh_token,exp:s.expires_at};};
 
 /* ---- alerts ---- */
 let _ac=null;
@@ -267,6 +267,15 @@ async function sendResetRequest(user){
     if(r&&!r.error&&r.data)return r.data;
     return {ok:false,msg:'مش قادرين نبعت الطلب · جرّب تاني'};
   }catch(e){return {ok:false,msg:'مش قادرين نبعت الطلب · جرّب تاني'};}
+}
+/* الأدمن بس: إنشاء حساب جديد بكلمة سر (لما الرقم مالوش حساب خالص) */
+async function adminCreateAccount(user,newPw){
+  if(!DB)return {ok:false,msg:'مفيش اتصال بالسيرفر'};
+  try{
+    const r=await DB.rpc('admin_create_account',{p_user:String(user||'').trim(),p_new:String(newPw||'')});
+    if(r&&!r.error&&r.data)return r.data;
+    return {ok:false,msg:'مش قادرين نعمل الحساب'};
+  }catch(e){return {ok:false,msg:'مش قادرين نعمل الحساب'};}
 }
 /* الأدمن بس: تعيين كلمة سر جديدة لحساب بالرقم أو الإيميل */
 async function adminResetPassword(user,newPw){
@@ -578,6 +587,7 @@ function renderAMap(){
       try{
         if(typeof guardRoute==='function'){if(!guardRoute()){/* الشاشة الحالية بتاعة الدور فعلاً */}}
         else show(ROLE_VIEW[ME.role]);
+        try{if(typeof pwdChangedNotice==='function')setTimeout(pwdChangedNotice,600);}catch(e){}
       }catch(e){try{show(ROLE_VIEW[ME.role]);}catch(_){}}
     }else{ const b=$('#syncChip'); if(b){b.textContent='● مباشر · متزامن';b.classList.add('live');} }
   }catch(e){console.warn('init',e);}

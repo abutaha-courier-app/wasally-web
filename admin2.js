@@ -303,16 +303,50 @@ function pwdResetForm(ident){
     <div class="ihint">الحساب: <b class="ltr">${esc(ident)}</b></div>
     ${fld('كلمة السر الجديدة',`<input id="mPw" class="ltr" type="text" autocomplete="new-password" placeholder="6 حروف على الأقل">`)}
     <div class="err" id="mErr" hidden></div>
-    <div class="m-acts"><button class="confirm" id="mSave">حفظ وتعليم الطلب كتم</button></div>`);
+    <div class="m-acts"><button class="confirm" id="mSave">حفظ وتعليم الطلب كتم</button></div>
+    <div id="mCreated" hidden></div>`);
+  const bad=m=>{const e=c.querySelector('#mErr');e.textContent=m;e.hidden=false;};
+  /* بعد الحفظ: بنعرض كلمة السر مرة واحدة بس مع نسخ وواتساب */
+  const showPw=(pw,extra)=>{
+    const phone=(String(ident||'').match(/^01\d{9}$/)?ident:((String(ident||'').split('@')[0].match(/^0?1\d{9}$/))?String(ident).split('@')[0]:''));
+    const wa=phone?('https://wa.me/20'+phone.replace(/^0/,'')+'?text='+encodeURIComponent('كلمة السر الجديدة بتاعتك على وصلي: '+pw)):'';
+    c.querySelector('#mSave').style.display='none';
+    const box=c.querySelector('#mCreated');
+    box.hidden=false;
+    box.innerHTML=`<div class="pwdout"><div class="pwdout-h">✅ ${extra||'كلمة السر اتغيّرت'}</div>
+      <div class="pwdout-v" id="pwdVal">${esc(pw)}</div>
+      <div class="pwdout-acts">
+        <button class="mbtn" id="pwdCopy">📋 انسخ</button>
+        ${wa?`<a class="mbtn wa" href="${wa}" target="_blank" rel="noopener">واتساب</a>`:''}
+        <button class="mbtn" onclick="closeModal()">تم</button>
+      </div>
+      <div class="hint" style="margin-top:8px">الكلمة دي بتظهر هنا مرة واحدة بس — انسخها أو ابعتها دلوقتي.</div></div>`;
+    const cp=box.querySelector('#pwdCopy');
+    if(cp)cp.onclick=()=>{const v=pw;try{navigator.clipboard.writeText(v);toast('اتنسخت');}catch(e){const t=document.createElement('textarea');t.value=v;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('اتنسخت');}catch(_){}t.remove();}};
+  };
   c.querySelector('#mSave').onclick=async()=>{
     const pw=c.querySelector('#mPw').value.trim();
-    const bad=m=>{const e=c.querySelector('#mErr');e.textContent=m;e.hidden=false;};
     if(pw.length<6)return bad('كلمة السر 6 حروف على الأقل');
     const btn=c.querySelector('#mSave');btn.disabled=true;const lbl=btn.textContent;btn.textContent='بنحفظ…';
     const res=(typeof adminResetPassword==='function')?await adminResetPassword(ident,pw):{ok:false,msg:'مش متاح'};
     btn.disabled=false;btn.textContent=lbl;
-    if(!res||!res.ok)return bad((res&&res.msg)||'مش قادرين نغيّر كلمة السر');
-    closeModal();toast('كلمة السر اتغيّرت — بلّغ صاحب الحساب بيها');renderACusts();
+    if(res&&res.ok){showPw(pw);try{renderACusts();}catch(e){}return;}
+    /* مفيش حساب بالرقم ده: بنقترح نعمله حساب بكلمة السر دي */
+    if(res&&res.no_account){
+      const e=c.querySelector('#mErr');e.hidden=true;
+      const box=c.querySelector('#mCreated');box.hidden=false;
+      box.innerHTML=`<div class="pwdout"><div class="pwdout-h">مفيش حساب بالرقم ده</div>
+        <div class="hint">تقدر تعمله حساب جديد دلوقتي بنفس كلمة السر.</div>
+        <div class="pwdout-acts"><button class="mbtn" id="mkAcc">إنشاء حساب جديد</button><button class="mbtn" onclick="closeModal()">إلغاء</button></div></div>`;
+      box.querySelector('#mkAcc').onclick=async()=>{
+        const b2=box.querySelector('#mkAcc');b2.disabled=true;b2.textContent='بنعمل الحساب…';
+        const r2=(typeof adminCreateAccount==='function')?await adminCreateAccount(ident,pw):{ok:false,msg:'مش متاح'};
+        if(r2&&r2.ok){showPw(pw,'اتعمل حساب جديد بكلمة السر دي');try{renderACusts();}catch(e){}}
+        else{b2.disabled=false;b2.textContent='إنشاء حساب جديد';bad((r2&&r2.msg)||'مش قادرين نعمل الحساب');}
+      };
+      return;
+    }
+    return bad((res&&res.msg)||'مش قادرين نغيّر كلمة السر');
   };
 }
 function custForm(id){

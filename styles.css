@@ -746,3 +746,19 @@ table.at,.at thead,.at tbody,.at tr,.at th,.at td{background:transparent;color:v
 /* مفتاح الاتاحة: أخضر واضح لما متاح، أحمر واضح لما مش متاح */
 #kOnline.live{color:#06210f;background:linear-gradient(145deg,#6ff0a1,#1fa85c);border-color:transparent;font-weight:800;box-shadow:0 10px 22px -14px #1fa85c}
 #kOnline.off{color:#fff;background:linear-gradient(145deg,#ff7d89,#c1273a);border-color:transparent;font-weight:800;box-shadow:0 10px 22px -14px #c1273a}
+
+/* إشعار تغيير كلمة السر (مرة واحدة) + لوحة عرض كلمة السر للأدمن */
+.pwdnote{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  margin:10px 12px;padding:12px 14px;border-radius:14px;background:rgba(224,169,43,.12);
+  border:1px solid rgba(224,169,43,.45);color:#f5e9c8;font-size:13px;line-height:1.6}
+.pwdnote .pn-a{display:flex;gap:8px}
+.pwdnote button{border:0;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer;
+  background:#e0a92b;color:#1a1206}
+.pwdnote #pnOk{background:transparent;color:#f5e9c8;border:1px solid rgba(224,169,43,.5)}
+.pwdout{padding:6px 0 2px}
+.pwdout-h{font-weight:800;margin-bottom:8px;color:#7df0c4}
+.pwdout-v{direction:ltr;text-align:center;font-family:ui-monospace,Menlo,Consolas,monospace;
+  font-size:22px;letter-spacing:1px;padding:12px;border-radius:12px;background:#0e0d0a;
+  border:1px dashed rgba(224,169,43,.55);color:#ffd97a;margin-bottom:10px;word-break:break-all}
+.pwdout-acts{display:flex;gap:8px;flex-wrap:wrap}
+.pwdout-acts .wa{background:#1f8f4e;color:#fff;text-decoration:none;display:inline-flex;align-items:center}
