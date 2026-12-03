@@ -85,6 +85,7 @@ function renderADash(){
     <td class="n">${esc(o.id)}</td><td>${esc(o.n)}</td><td class="src">${esc(o.r||'—')}</td><td>${esc(o.z||'')}</td><td>${esc(o.cr||'—')}${o.cr?courierMapBtn(o.cr):''}</td>
     <td><b>${money(o.amt)}</b></td><td><span class="st ${o.st}">${ASTL[o.st]||o.st}</span></td></tr>`).join(''):'<tr><td colspan="7"><div class="empty">مفيش أوردرات لسه</div></td></tr>';
   $('#aTable').querySelectorAll('[data-oid]').forEach(r=>r.onclick=()=>orderDrill(r.dataset.oid));
+  try{const zc=$('#zoneCount');if(zc)zc.textContent=ZONES.length+' مناطق';}catch(e){}
   $('#courierCount').textContent=COURIERS.length+' مناديب';
   $('#couriers').innerHTML=COURIERS.map(c=>{
     const d=ORDERS.filter(o=>o.cr===c.n&&o.st==='done').length;
