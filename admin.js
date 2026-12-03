@@ -13,7 +13,7 @@ function selOpts(list,cur,label){return list.map(x=>`<option value="${esc(x)}" $
 function renderAdmin(){
   renderADash();
   const R={orders:renderAOrders,prods:renderAProds,rests:renderARests,zones:renderAZones,
-    couriers:renderACouriers,custs:renderACusts,money:renderAMoney,map:renderAMap,bk:renderABk};
+    couriers:renderACouriers,custs:renderACusts,money:renderAMoney,bk:renderABk};
   if(R[ATAB])R[ATAB]();
 }
 function renderADash(){
@@ -41,7 +41,7 @@ function renderADash(){
   $('#liveCount').textContent=ORDERS.length+' طلب';
   const rows=ORDERS.slice(0,8);
   $('#aTable').querySelector('tbody').innerHTML=rows.length?rows.map(o=>`<tr data-oid="${esc(o.id)}" class="rlink">
-    <td class="n">${esc(o.id)}</td><td>${esc(o.n)}</td><td>${esc(o.z||'')}</td><td>${esc(o.cr||'—')}</td>
+    <td class="n">${esc(o.id)}</td><td>${esc(o.n)}</td><td>${esc(o.z||'')}</td><td>${esc(o.cr||'—')}${o.cr?courierMapBtn(o.cr):''}</td>
     <td><b>${money(o.amt)}</b></td><td><span class="st ${o.st}">${ASTL[o.st]||o.st}</span></td></tr>`).join(''):'<tr><td colspan="6"><div class="empty">مفيش أوردرات لسه</div></td></tr>';
   $('#aTable').querySelectorAll('[data-oid]').forEach(r=>r.onclick=()=>orderDrill(r.dataset.oid));
   $('#courierCount').textContent=COURIERS.length+' مناديب';
@@ -64,7 +64,7 @@ function orderDrill(id){
       <div><span>الإجمالي</span><b>${money(o.amt)} (شامل توصيل ${money(o.fee||0)})</b></div>
       <div><span>الدفع</span><b>${esc(o.pay)}</b></div>
       <div><span>الحالة</span><b>${ASTL[o.st]||o.st}</b></div>
-      <div><span>المندوب</span><b>${esc(o.cr||'لم يُوزّع')}</b></div>
+      <div><span>المندوب</span><b>${esc(o.cr||'لم يُوزّع')}${o.cr?courierMapBtn(o.cr):''}</b></div>
       <div><span>العلامة</span><b>${esc(o.lm||'—')}</b></div>
       <div><span>الأصناف</span><b>${(o.items&&o.items.length)?o.items.map(x=>esc(x.name)+' × '+x.q).join('<br>'):'—'}</b></div>
       <div><span>ملاحظات</span><b>${esc(o.nt||'—')}</b></div>

@@ -178,7 +178,7 @@ function renderACouriers(){
     <div class="tablewrap"><table class="at"><thead><tr><th>الاسم</th><th>الموبايل</th><th>الحالة</th><th>جاري</th><th>اتسلّم</th><th>عمولته</th><th></th></tr></thead>
     <tbody>${COURIERS.map(c=>{const open=ORDERS.filter(o=>o.cr===c.n&&o.st==='new').length;
       const dn=ORDERS.filter(o=>o.cr===c.n&&o.st==='done').length;
-      return `<tr><td><b>${esc(c.n)}</b></td><td class="ltr">${esc(c.ph||'—')}</td>
+      return `<tr><td><b>${esc(c.n)}</b>${courierMapBtn(c.n)}</td><td class="ltr">${esc(c.ph||'—')}</td>
       <td><button class="mbtn ${c.on?'ok2':''}" data-ct="${c.id}">${c.on?'متصل':'غير متصل'}</button></td>
       <td>${open}</td><td>${dn}</td><td><b>${money(commTotal(ORDERS.filter(o=>o.cr===c.n&&o.st==='done')))}</b></td>
       <td class="acts2"><button class="mbtn" data-ce="${c.id}">تعديل</button><button class="mbtn danger" data-cd="${c.id}">حذف</button></td></tr>`;}).join('')}</tbody></table></div></div>`;
@@ -252,3 +252,50 @@ function custForm(id){
     closeModal();toast('تم');renderAdmin();
   };
 }
+
+
+/* ===== موقع المندوب: أيقونة خريطة صغيرة في قايمة المناديب وفي صفوف الطلبات ===== */
+function courierLocOf(name){
+  try{return (typeof LOCS!=='undefined'&&LOCS)?LOCS.find(l=>l.courier===name)||null:null;}catch(e){return null;}
+}
+function locAgeMs(l){try{return Date.now()-new Date(l.updated_at).getTime();}catch(e){return null;}}
+function ageTxt(ms){
+  if(ms==null)return '';
+  const s=Math.round(ms/1000);
+  if(s<60)return 'قبل '+s+' ثانية';
+  const m=Math.round(s/60);
+  if(m<60)return 'قبل '+m+' دقيقة';
+  const h=Math.round(m/60);
+  return 'قبل '+h+' ساعة';
+}
+function courierMapBtn(name){
+  return `<button class="cmapbtn" data-cmap="${esc(name)}" title="موقع ${esc(name)}">🗺️</button>`;
+}
+function openCourierMap(name){
+  const l=courierLocOf(name);
+  const age=l?locAgeMs(l):null;
+  const FRESH=5*60000;
+  const fresh=l&&age!=null&&age<FRESH;
+  const head=`<div class="m-h"><b>موقع ${esc(name)}</b><button class="x" onclick="closeModal()">✕</button></div>`;
+  if(!fresh){
+    const body=l
+      ? `<div class="locstale">آخر موقع وصّل من ${esc(name)} كان ${ageTxt(age)} — مش حديث، فمش بنعرضه على الخريطة.</div>`
+      : `<div class="locstale">مفيش موقع للمندوب ${esc(name)} دلوقتي. الموقع بيتبعت وهو شغال على أوردر والتطبيق مفتوح عنده.</div>`;
+    openModal(head+body+`<div class="m-acts"><button class="mbtn" onclick="closeModal()">تمام</button></div>`);
+    return;
+  }
+  const lat=+l.lat,lng=+l.lng;
+  openModal(head+`<div class="locfresh">آخر تحديث للموقع ${ageTxt(age)}${l.accuracy?' · دقة ≈ '+Math.round(l.accuracy)+' م':''}</div>
+    <div id="cmap" class="cmap"></div>
+    <div class="m-acts"><a class="mbtn" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}">افتح في خريطة</a><button class="mbtn" onclick="closeModal()">تمام</button></div>`);
+  setTimeout(()=>{try{
+    const m=L.map('cmap',{zoomControl:true,attributionControl:true}).setView([lat,lng],16);
+    L.tileLayer(TILE,{maxZoom:19,attribution:TILE_ATTR}).addTo(m);
+    L.marker([lat,lng]).addTo(m);
+    setTimeout(()=>m.invalidateSize(),120);
+  }catch(e){}},80);
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-cmap]');
+  if(b){e.preventDefault();openCourierMap(b.dataset.cmap);}
+});
