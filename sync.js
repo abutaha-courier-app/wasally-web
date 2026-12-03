@@ -174,13 +174,25 @@ window.__fcmToken=async function(token){
   if(!DB||!ME)return;
   await saveFcmToken(token);
 };
+/* التوكن بيتسجّل لحساب الأدمن أو المندوب بس. العميل مبيتسجّلش توكن خالص. */
+const PUSH_ROLES=['admin','courier'];
 async function saveFcmToken(token){
   try{
+    if(!ME||PUSH_ROLES.indexOf(ME.role)<0){try{localStorage.removeItem('w_fcm');}catch(e){}return;}
     /* صف واحد لكل جهاز: نشيل أي صف تاني بنفس التوكن، وبعدين نحدّث صف الحساب */
     await DB.from('device_tokens').delete().eq('token',token).neq('owner',ME.email);
     await DB.from('device_tokens').upsert({role:ME.role,owner:ME.email,token:token},{onConflict:'role,owner'});
-    try{localStorage.removeItem('w_fcm');}catch(e){}
+    try{localStorage.setItem('w_fcm_owner',ME.email);localStorage.removeItem('w_fcm');}catch(e){}
   }catch(e){console.warn('fcm save',e);}
+}
+async function clearFcmToken(){
+  try{
+    const tok=localStorage.getItem('w_fcm_owner')||localStorage.getItem('w_fcm')||'';
+    const owner=(ME&&ME.email)||'';
+    if(DB&&owner)await DB.from('device_tokens').delete().eq('owner',owner);
+    if(DB&&tok)await DB.from('device_tokens').delete().eq('token',tok);
+    try{localStorage.removeItem('w_fcm_owner');localStorage.removeItem('w_fcm');}catch(e){}
+  }catch(e){console.warn('fcm clear',e);}
 }
 function askNotif(){
   if(!('Notification' in window)||Notification.permission!=='default'||localStorage.getItem('w_notif'))return;
@@ -234,6 +246,7 @@ async function appLogin(role,email,pw,allowSignup){
 }
 async function authSignOut(){
   stopShare();unsubscribe();
+  try{await clearFcmToken();}catch(e){}
   try{if(window.WasallyBridge&&WasallyBridge.onLogout)WasallyBridge.onLogout();}catch(e){}
   try{if(DB)await DB.auth.signOut();}catch(e){}
   try{localStorage.removeItem(SESS_KEY);}catch(e){}
