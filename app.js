@@ -465,8 +465,11 @@ async function logout(role){
   show(role==='admin'?'admin':(role==='courier'?'klogin':'clogin'));
   toast('تم تسجيل الخروج');
 }
-const _lb=(id,role)=>{const b=$(id);if(b)b.onclick=()=>logout(role);};
-_lb('#cLogout','customer');_lb('#kLogout','courier');_lb('#aLogout','admin');
+function bindLogout(){
+  const m={cLogout:'customer',kLogout:'courier',aLogout:'admin'};
+  Object.keys(m).forEach(id=>{const b=document.getElementById(id);if(b)b.onclick=()=>logout(m[id]);});
+}
+bindLogout();
 
 
 /* ===== طلباتي (العميل) ===== */
