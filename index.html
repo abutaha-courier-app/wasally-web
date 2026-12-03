@@ -13,8 +13,8 @@
 <link rel="icon" href="logo.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="styles.css?v=1796273350">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="styles.css?v=1796273362">
+<link rel="stylesheet" href="vendor/leaflet.css">
 </head>
 <body>
 <div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>
@@ -78,7 +78,7 @@
             <div class="ab-r"><span class="logo sm"><img src="logo.png" alt=""></span><b>وصلي</b></div>
             <button class="loc" id="myOrdersBtn">📦 طلباتي</button>
             <button class="loc lo" id="cLogout" title="تسجيل الخروج">خروج ⎋</button>
-            <button class="loc" id="locBtn">📍 <span id="locName">المنصورة</span> ▾</button>
+            <button class="loc" id="locBtn">📍 <span id="locName">قها</span> ▾</button>
           </div>
           <div class="trackcard" id="trackCard" hidden><div class="tc-h"><b>📍 تتبّع طلبك</b><span id="trackSt"></span></div><div id="trackMap"></div><div class="tc-n" id="trackNote"></div></div>
           <div class="search"><span>🔍</span><input id="q" placeholder="بتدور على إيه النهاردة؟"></div>
@@ -137,7 +137,7 @@
   <!-- ===== COURIER ===== -->
   <section class="view" id="v-courier">
     <div class="crow">
-      <div class="who"><span class="avatar">أ</span><div><b>أهلاً أحمد</b><small>مندوب · فرع المنصورة</small></div></div>
+      <div class="who"><span class="avatar">أ</span><div><b>أهلاً أحمد</b><small>مندوب · فرع قها</small></div></div>
       <div class="chip live">● متصل</div><button class="loc lo" id="kLogout">خروج ⎋</button>
     </div>
     <div class="kpis" id="cKpis"></div>
@@ -174,7 +174,7 @@
     </div>
     <div id="atab-dash">
     <div class="crow">
-      <div class="who"><span class="avatar ad">إ</span><div><b>لوحة تحكم الشركة</b><small>المنصورة · كل الفروع</small></div></div>
+      <div class="who"><span class="avatar ad">إ</span><div><b>لوحة تحكم الشركة</b><small>قها · كل الفروع</small></div></div>
       <div class="chip" id="syncChip">● محلّي</div><button class="loc lo" id="aLogout">خروج ⎋</button>
     </div>
     <div class="kpis" id="aKpis"></div>
@@ -215,8 +215,8 @@
 
 <div class="modal" id="modal"><div class="modal-card" id="modalCard"></div></div>
 <div class="toast" id="toast"></div>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="vendor/leaflet.js"></script>
+<script src="vendor/supabase.js"></script>
 <script src="app.js?v=1796273350"></script>
 <script src="admin.js?v=1796273350"></script>
 <script src="admin2.js?v=1796273350"></script>

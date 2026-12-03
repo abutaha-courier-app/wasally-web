@@ -50,9 +50,21 @@ function checkAlerts(){
 }
 
 /* ---- data ---- */
+let _sigP='',_sigR='',_sigO='';
+const sigOf=(a,f)=>a.length+'#'+a.map(f).join(',');
 function renderAllViews(){
-  renderCats();renderRestaurants();renderProducts();renderMenuHead();renderCartBar();renderCourier();
-  if(typeof renderAdmin==='function')renderAdmin();renderTrack();
+  const sp=sigOf(PRODUCTS,p=>p.id+':'+p.p+':'+(p.img||'')+':'+p.n);
+  const sr=sigOf(RESTS,r=>r.id+':'+r.n);
+  const so=sigOf(ORDERS,o=>o.id+':'+o.st+':'+(o.cr||''));
+  if(sp!==_sigP||sr!==_sigR){
+    renderCats();renderRestaurants();renderProducts();renderMenuHead();_sigP=sp;_sigR=sr;
+  }
+  renderCartBar();
+  if(typeof renderCourier==='function')renderCourier();
+  const adminOn=document.querySelector('#v-admin.on');
+  if(typeof renderAdmin==='function'&&adminOn&&so!==_sigO){renderAdmin();}
+  _sigO=so;
+  renderTrack();
 }
 async function loadCatalog(){
   if(!DB)return;

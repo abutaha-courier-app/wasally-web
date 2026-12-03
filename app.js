@@ -1,4 +1,4 @@
-const ZONES=[{n:'المنصورة',f:15},{n:'طلخا',f:20},{n:'ميت غمر',f:25},{n:'شربين',f:30}];
+const ZONES=[{n:'قها',f:15},{n:'طوخ',f:20}];
 /* سعر الشحن: بيتحدد من لوحة الإدارة (جدول zones). __ship = السعر الثابت، __all = طبّقه على كل المناطق */
 var SHIP_DEFAULT=15, SHIP_ALL=false, SHIP_ROW_ID=null, SHIP_ALL_ROW_ID=null;
 function shipFee(z){ if(SHIP_ALL)return SHIP_DEFAULT; return (z&&z.f>0)?z.f:SHIP_DEFAULT; }
@@ -94,12 +94,12 @@ const CUSTOMERS=[
  {id:5,n:'أنس عبد الرحمن',ph:'01012340005'},{id:6,n:'مي حسن',ph:'01012340006'}
 ];
 let ORDERS=[
- {id:'1048',n:'محمد السيد',r:'مطعم البرنس',a:'شارع الجيش، المنصورة · عمارة 12، الدور 3',amt:210,fee:15,pay:'كاش',st:'new',cr:'أحمد سمير',nt:'',settled:false,ts:Date.now()-10*60000},
- {id:'1047',n:'سارة أحمد',r:'كشري التحرير',a:'تقسيم الشهداء، المنصورة · بلوك 5',amt:85,fee:15,pay:'أونلاين',st:'new',cr:'',nt:'',settled:false,ts:Date.now()-40*60000},
- {id:'1046',n:'كريم فؤاد',r:'بيتزا روميو',a:'المشاية السفلية، المنصورة · برج النيل',amt:130,fee:15,pay:'كاش',st:'new',cr:'محمود عبد الله',nt:'',settled:false,ts:Date.now()-60*60000},
- {id:'1045',n:'هبة مصطفى',r:'كافيه لافيرنا',a:'طلخا، شارع بورسعيد · فوق الصيدلية',amt:95,fee:20,pay:'أونلاين',st:'done',cr:'أحمد سمير',nt:'',settled:false,ts:Date.now()-2*3600000},
- {id:'1044',n:'أنس عبد الرحمن',r:'مطعم البرنس',a:'شارع الجمهورية، المنصورة · الدور 2',amt:145,fee:15,pay:'كاش',st:'done',cr:'سيد إبراهيم',nt:'',settled:true,ts:Date.now()-3*3600000},
- {id:'1043',n:'مي حسن',r:'بقالة الأسرة',a:'ميت غمر، شارع 23 يوليو',amt:60,fee:25,pay:'أونلاين',st:'late',cr:'محمود عبد الله',nt:'',settled:false,ts:Date.now()-5*3600000}
+ {id:'1048',n:'محمد السيد',r:'مطعم البرنس',a:'شارع الجيش، قها · عمارة 12، الدور 3',amt:210,fee:15,pay:'كاش',st:'new',cr:'أحمد سمير',nt:'',settled:false,ts:Date.now()-10*60000},
+ {id:'1047',n:'سارة أحمد',r:'كشري التحرير',a:'تقسيم الشهداء، قها · بلوك 5',amt:85,fee:15,pay:'أونلاين',st:'new',cr:'',nt:'',settled:false,ts:Date.now()-40*60000},
+ {id:'1046',n:'كريم فؤاد',r:'بيتزا روميو',a:'المشاية السفلية، قها · برج النيل',amt:130,fee:15,pay:'كاش',st:'new',cr:'محمود عبد الله',nt:'',settled:false,ts:Date.now()-60*60000},
+ {id:'1045',n:'هبة مصطفى',r:'كافيه لافيرنا',a:'قها، شارع بورسعيد · فوق الصيدلية',amt:95,fee:20,pay:'أونلاين',st:'done',cr:'أحمد سمير',nt:'',settled:false,ts:Date.now()-2*3600000},
+ {id:'1044',n:'أنس عبد الرحمن',r:'مطعم البرنس',a:'شارع الجمهورية، قها · الدور 2',amt:145,fee:15,pay:'كاش',st:'done',cr:'سيد إبراهيم',nt:'',settled:true,ts:Date.now()-3*3600000},
+ {id:'1043',n:'مي حسن',r:'بقالة الأسرة',a:'طوخ، شارع 23 يوليو',amt:60,fee:25,pay:'أونلاين',st:'late',cr:'محمود عبد الله',nt:'',settled:false,ts:Date.now()-5*3600000}
 ];
 const RESTS=[
  {n:"مطعم البرنس",e:"🍗",r:"4.8",t:"مطاعم",img:"img/s/1.jpg"},
@@ -112,12 +112,12 @@ const RESTS=[
  {n:"عصائر الشام",e:"🥤",r:"4.6",t:"مشروبات",img:"img/s/8.jpg"}
 ];
 const AROWS=[
- {id:'1051',c:'منى عبد الله',z:'المنصورة',d:'أحمد سمير',amt:145,st:'جاري التوصيل',k:'new'},
- {id:'1050',c:'طارق حسن',z:'طلخا',d:'محمود ع.',amt:320,st:'مع المندوب',k:'new'},
- {id:'1049',c:'نورا سالم',z:'المنصورة',d:'أحمد سمير',amt:95,st:'تم التسليم',k:'done'},
- {id:'1048',c:'عمرو زكي',z:'ميت غمر',d:'سيد إ.',amt:180,st:'تم التسليم',k:'done'},
- {id:'1047',c:'دينا فتحي',z:'شربين',d:'محمود ع.',amt:60,st:'مؤجل لبكرة',k:'late'},
- {id:'1046',c:'حسام الدين',z:'المنصورة',d:'لم يُوزّع',amt:75,st:'جديد',k:'new'}
+ {id:'1051',c:'منى عبد الله',z:'قها',d:'أحمد سمير',amt:145,st:'جاري التوصيل',k:'new'},
+ {id:'1050',c:'طارق حسن',z:'قها',d:'محمود ع.',amt:320,st:'مع المندوب',k:'new'},
+ {id:'1049',c:'نورا سالم',z:'قها',d:'أحمد سمير',amt:95,st:'تم التسليم',k:'done'},
+ {id:'1048',c:'عمرو زكي',z:'طوخ',d:'سيد إ.',amt:180,st:'تم التسليم',k:'done'},
+ {id:'1047',c:'دينا فتحي',z:'طوخ',d:'محمود ع.',amt:60,st:'مؤجل لبكرة',k:'late'},
+ {id:'1046',c:'حسام الدين',z:'قها',d:'لم يُوزّع',amt:75,st:'جديد',k:'new'}
 ];
 const COURIERS=[{n:'أحمد سمير',s:'متصل · 3 أوردرات',on:1},{n:'محمود عبد الله',s:'متصل · 2 أوردر',on:1},{n:'سيد إبراهيم',s:'متصل · 4 أوردرات',on:1},{n:'خالد منصور',s:'استراحة',on:0},{n:'يوسف عادل',s:'متصل · 1 أوردر',on:1}];
 const STLBL={new:'جديد',done:'تم التسليم',late:'مؤجل',rej:'مرفوض'};
@@ -150,22 +150,31 @@ const itemsCount=()=>cartItems().reduce((a,i)=>a+i.q,0);
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),1800);}
 
+function resetPaging(){PAGE_N=24;}
 function renderCats(){
   const cats=['الكل',...new Set(PRODUCTS.map(p=>p.cat))];
   $('#cats').innerHTML=cats.map(c=>`<button class="cat ${c===st.cat?'on':''}" data-cat="${c}">${c}</button>`).join('');
   $('#cats').querySelectorAll('.cat').forEach(b=>b.onclick=()=>{st.cat=b.dataset.cat;renderCats();renderProducts();});
 }
+let PAGE_N=24;
 function renderProducts(){
   const list=PRODUCTS.filter(p=>(!st.rest||p.c===st.rest)&&(st.cat==='الكل'||p.cat===st.cat)&&(!st.q||p.n.includes(st.q)));
+  const shown=list.slice(0,PAGE_N);
   $('#prodCount').textContent=list.length+' صنف';
-  $('#products').innerHTML=list.map(p=>{
+  $('#products').innerHTML=shown.map(p=>{
     const q=st.cart[p.id]||0;
     return `<div class="pcard">${q?`<span class="qbadge">${q}</span>`:''}
       <div class="thumb"><img class="pimg" src="${p.img}" loading="lazy" decoding="async" width="640" height="640" alt=""></div>
       <div class="pname">${p.n}</div><div class="pcat">${p.c}</div>
       <div class="prow"><span class="price">${money(p.p)}</span><button class="add" data-add="${p.id}">+</button></div></div>`;
   }).join('')||'<div class="empty">مفيش نتايج للبحث ده</div>';
+  if(list.length>PAGE_N){
+    const rest=list.length-PAGE_N;
+    $('#products').insertAdjacentHTML('beforeend',`<div class="morewrap"><button class="morebtn" id="moreProds">شوف ${Math.min(24,rest)} كمان · فاضل ${rest}</button></div>`);
+    const mb=$('#moreProds');if(mb)mb.onclick=()=>{PAGE_N+=24;renderProducts();};
+  }
   $('#products').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addToCart(+b.dataset.add));
+  if(!window.__feedMarked){window.__feedMarked=1;try{performance.mark('feed-ready');}catch(e){}}
 }
 function addToCart(id){
   st.cart[id]=(st.cart[id]||0)+1;

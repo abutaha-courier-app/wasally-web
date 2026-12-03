@@ -95,7 +95,7 @@ function restForm(id){
     </div>
     <div class="frow">
       ${fld('التليفون',`<input id="mPh" class="ltr" value="${r?esc(r.ph||''):''}" placeholder="01000000000">`)}
-      ${fld('المنطقة',`<input id="mArea" value="${r?esc(r.area||''):''}" placeholder="المنصورة">`)}
+      ${fld('المنطقة',`<input id="mArea" value="${r?esc(r.area||''):''}" placeholder="قها">`)}
     </div>
     <div class="frow">
       ${fld('الأيقونة',`<select id="mE">${selOpts(['🍗','🍛','🍕','☕','🛒','💊','🏪','🍔','🧁','🐟','🧺','🥤','🥙'],r?r.e:'🏪')}</select>`)}
