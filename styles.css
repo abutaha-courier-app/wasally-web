@@ -712,3 +712,13 @@ table.at,.at thead,.at tbody,.at tr,.at th,.at td{background:transparent;color:v
 .at tbody tr:nth-child(even){background:rgba(255,255,255,.022)}
 .at tbody tr:hover{background:rgba(224,169,43,.07)}
 .tablewrap{background:transparent}
+
+/* ===== زر واختيار التوزيع ===== */
+.mbtn.asg{min-width:104px;font-weight:700}
+.asglist{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow-y:auto;margin:6px 0 10px}
+.asgrow{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:right;
+  padding:11px 13px;border-radius:13px;border:1px solid var(--line);background:rgba(255,255,255,.05);
+  color:var(--ink);font-family:inherit;font-size:14px;cursor:pointer;transition:.2s}
+.asgrow:hover{border-color:rgba(224,169,43,.5);background:rgba(224,169,43,.1)}
+.asgrow.on{border-color:rgba(224,169,43,.75);background:rgba(224,169,43,.16)}
+.asgrow small{color:var(--mut);font-size:11.5px}

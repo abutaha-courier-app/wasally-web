@@ -149,7 +149,7 @@ function renderAOrders(){
       <td><b>${esc(o.n)}</b><br><small class="ltr">${esc(o.ph||'')}</small></td>
       <td>${esc(o.r)}</td><td><b>${money(o.amt)}</b></td><td>${esc(o.pay)}</td>
       <td><select class="isel" data-st-sel="${esc(o.id)}">${selOpts(Object.keys(ASTL),o.st,k=>ASTL[k])}</select></td>
-      <td><select class="isel" data-cr-sel="${esc(o.id)}"><option value="">—</option>${selOpts(COURIERS.map(c=>c.n),o.cr)}</select></td>
+      <td><button class="mbtn asg ${o.cr?'ok2':''}" data-asg="${esc(o.id)}">${o.cr?('🛵 '+esc(o.cr)):'توزيع'}</button></td>
       <td class="acts2"><button class="mbtn" data-oe="${esc(o.id)}">تعديل</button><button class="mbtn danger" data-od="${esc(o.id)}">حذف</button></td>
     </tr>`).join(''):'<tr><td colspan="8"><div class="empty">مفيش أوردرات مطابقة</div></td></tr>'}</tbody></table></div>${pager('orders',pg)}</div>`;
   const q=el.querySelector('#oQ');
@@ -162,10 +162,7 @@ function renderAOrders(){
     const o=ORDERS.find(x=>String(x.id)===s.dataset.stSel);if(!o)return;
     o.st=s.value;await dbUpd('orders',{id:String(o.id)},{status:o.st});
     toast('حالة '+o.id+' → '+ASTL[o.st]);await syncLoad();renderAdmin();});
-  el.querySelectorAll('[data-cr-sel]').forEach(s=>s.onchange=async()=>{
-    const o=ORDERS.find(x=>String(x.id)===s.dataset.crSel);if(!o)return;
-    o.cr=s.value;await dbUpd('orders',{id:String(o.id)},{courier:o.cr});
-    toast('المندوب: '+(o.cr||'بدون'));await syncLoad();renderAdmin();});
+  el.querySelectorAll('[data-asg]').forEach(b=>b.onclick=()=>assignOrder(b.dataset.asg));
   el.querySelectorAll('[data-oe]').forEach(b=>b.onclick=()=>orderForm(b.dataset.oe));
   el.querySelectorAll('[data-od]').forEach(b=>b.onclick=()=>{
     const o=ORDERS.find(x=>String(x.id)===b.dataset.od);if(!o)return;
@@ -176,6 +173,24 @@ function renderAOrders(){
   el.querySelectorAll('[data-d]').forEach(c=>c.onclick=()=>orderDrill(c.dataset.d));
   bindPager(el,'orders',renderAOrders);
   $('#addOrder').onclick=()=>orderForm(null);
+}
+function assignOrder(id){
+  const o=ORDERS.find(x=>String(x.id)===String(id)); if(!o)return;
+  const opts=COURIERS.map(c=>`<button class="asgrow ${o.cr===c.n?'on':''}" data-pick="${esc(c.n)}"><b>${esc(c.n)}</b><small>${esc(c.ph||'')}${c.on?' · متاح':' · مش متاح'}</small></button>`).join('');
+  const m=openModal(`<div class="m-h"><b>توزيع الأوردر ${esc(o.id)}</b><button class="x" onclick="closeModal()">✕</button></div>
+    <p class="mp">${esc(o.n)} · ${money(o.amt)} · ${esc(o.z||'')}</p>
+    <div class="asglist">${opts||'<div class="empty">مفيش مناديب</div>'}</div>
+    <div class="m-acts"><button class="mbtn" id="asgNone">بدون مندوب</button><button class="mbtn" onclick="closeModal()">إلغاء</button></div>`);
+  const set=async(name)=>{
+    o.cr=name;
+    await dbUpd('orders',{id:String(o.id)},{courier:name});
+    closeModal();
+    toast(name?('اتوزّع على '+name):'الأوردر بقى بدون مندوب');
+    await syncLoad();renderAdmin();
+    try{if(typeof renderCourier==='function')renderCourier();}catch(e){}
+  };
+  m.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>set(b.dataset.pick));
+  m.querySelector('#asgNone').onclick=()=>set('');
 }
 function confirmBox(msg,fn){
   const c=openModal(`<div class="m-h"><b>تأكيد</b><button class="x" onclick="closeModal()">✕</button></div>
