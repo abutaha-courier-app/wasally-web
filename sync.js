@@ -155,13 +155,34 @@ function unsubscribe(){if(CH){try{DB.removeChannel(CH);}catch(e){}CH=null;}}
 /* ---- write helpers ---- */
 const fail=(w,e)=>{console.warn('db',w,e);toast('تعذّر الحفظ: '+((e&&e.message)||'صلاحية'));};
 function dbIns(table,row){ if(!DB)return Promise.resolve({}); return DB.from(table).insert(row).then(r=>{if(r.error)fail('insert '+table,r.error);return r;}); }
-function dbUpd(table,match,patch){
+/* الجلسة لازم تكون سارية قبل أي كتابة: بنتأكد من التوكن قبل النداء */
+async function ensureSession(){
+  try{
+    if(!DB)return false;
+    const g=await DB.auth.getSession();
+    if(g&&g.data&&g.data.session&&g.data.session.access_token)return true;
+    const st=(typeof readSess==='function')?readSess():null;
+    if(st&&st.a&&st.r){
+      const r=await DB.auth.setSession({access_token:st.a,refresh_token:st.r});
+      if(r&&r.data&&r.data.session)return true;
+    }
+    const b=(typeof bridgeSess==='function')?bridgeSess():null;
+    if(b&&b.a&&b.r){
+      const r2=await DB.auth.setSession({access_token:b.a,refresh_token:b.r});
+      if(r2&&r2.data&&r2.data.session)return true;
+    }
+  }catch(e){}
+  return false;
+}
+async function dbUpd(table,match,patch){
   if(!DB)return Promise.resolve({});
+  const okSess=await ensureSession();
+  if(!okSess){toast('جلستك مش سارية — اعمل خروج ودخول تاني');return {error:{message:'no-session'}};}
   return DB.from(table).update(patch).match(match).select('id').then(r=>{
     if(r.error){fail('update '+table,r.error);syncLoad();return r;}
     if(Array.isArray(r.data)&&r.data.length===0){
       /* مفيش صف اتغيّر: الصلاحية رفضت أو الجلسة مش شايلة هوية — بنقولها بالعربي بدل رجوع صامت */
-      toast('مش قادرين نحفظ التغيير — راجع تسجيل الدخول أو صلاحيتك');
+      toast('مش قادرين نحفظ التغيير — اعمل خروج ودخول تاني بنفس الحساب');
       syncLoad();
     }
     return r;
@@ -416,6 +437,8 @@ function locationHelpModal(){
 async function setOnline(want){
   /* مفيش أي شرط موقع: المفتاح بيشتغل من غير إذن. الموقع اختياري للخريطة بس */
   if(!DB||!ME||ME.role!=='courier')return false;
+  const sessOk=await ensureSession();
+  if(!sessOk){toast('جلستك مش سارية — اعمل خروج ودخول تاني');return false;}
   try{
     const r=await DB.rpc('set_my_online',{p_online:!!want});
     if(r&&r.error){toast('مش قادرين نغيّر حالتك · جرّب تاني');return false;}
