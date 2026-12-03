@@ -76,16 +76,16 @@ function renderAMoney(){
     </tbody></table></div>
     <div class="recon"><div class="rrow ${dayOk?'ok':'bad'}"><span>${dayOk?'✓':'✗'} مجموع صفوف المناديب = إجمالي اليوم</span><b class="ltr">${sumN}/${tCount} · ${money(sumV)} · ${money(sumC)}</b></div></div></div>
   <div class="kpis">
-    <div class="kpi t"><small>إيراد التسليمات</small><b>${money(F.rev)}</b></div>
-    <div class="kpi"><small>رسوم التوصيل المحصّلة</small><b>${money(F.fees)}</b></div>
-    <div class="kpi c"><small>عمولات المناديب</small><b>${money(F.comm)}</b></div>
-    <div class="kpi t"><small>صافي الشركة</small><b>${money(F.net)}</b></div>
+    <div class="kpi t"><small>إيراد التسليمات · كل الأيام</small><b>${money(F.rev)}</b></div>
+    <div class="kpi"><small>رسوم التوصيل · كل الأيام</small><b>${money(F.fees)}</b></div>
+    <div class="kpi c"><small>عمولات المناديب · كل الأيام</small><b>${money(F.comm)}</b></div>
+    <div class="kpi t"><small>صافي الشركة · كل الأيام</small><b>${money(F.net)}</b></div>
   </div>
   <div class="kpis">
-    <div class="kpi a"><small>طلبات في الطريق (قيمة)</small><b>${money(F.pipeline)}</b></div>
-    <div class="kpi a"><small>كاش معلّق عند المناديب</small><b>${money(F.cashOut)}</b></div>
+    <div class="kpi a"><small>طلبات في الطريق (قيمة) · كل الأيام</small><b>${money(F.pipeline)}</b></div>
+    <div class="kpi a"><small>كاش معلّق عند المناديب · كل الأيام</small><b>${money(F.cashOut)}</b></div>
     <div class="kpi"><small>تسليمات</small><b>${F.doneCount}</b></div>
-    <div class="kpi"><small>عمولات المناديب</small><b>${money(F.comm)}</b></div>
+    <div class="kpi"><small>عمولات المناديب · كل الأيام</small><b>${money(F.comm)}</b></div>
   </div>
   <div class="card"><div class="card-h"><b>الملخصات</b><small>اليوم / 7 أيام / 30 يوم</small></div>
     <div class="tablewrap"><table class="at"><thead><tr><th></th><th>طلبات</th><th>إيراد</th><th>توصيل</th><th>عمولات</th></tr></thead><tbody>
