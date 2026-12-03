@@ -13,7 +13,7 @@ function selOpts(list,cur,label){return list.map(x=>`<option value="${esc(x)}" $
 function renderAdmin(){
   renderADash();
   const R={orders:renderAOrders,prods:renderAProds,rests:renderARests,zones:renderAZones,
-    couriers:renderACouriers,custs:renderACusts,money:renderAMoney};
+    couriers:renderACouriers,custs:renderACusts,money:renderAMoney,map:renderAMap};
   if(R[ATAB])R[ATAB]();
 }
 function renderADash(){
@@ -140,7 +140,7 @@ document.addEventListener('click',e=>{if(e.target.id==='modal')closeModal();});
 document.querySelectorAll('#aTabs button').forEach(b=>b.onclick=()=>{
   ATAB=b.dataset.atab;
   document.querySelectorAll('#aTabs button').forEach(x=>x.classList.toggle('on',x===b));
-  ['dash','orders','money','prods','rests','zones','couriers','custs'].forEach(t=>{
+  ['dash','orders','money','prods','rests','zones','couriers','custs','map'].forEach(t=>{
     const el=$('#atab-'+t);if(el)el.hidden=(t!==ATAB);});
   renderAdmin();
 });

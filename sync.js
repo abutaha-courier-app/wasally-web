@@ -1,8 +1,8 @@
-/* ===== Wasally sync layer (Supabase) ===== */
+/* ===== Wasally sync + auth + live location (Supabase Auth, RLS) ===== */
 const SUPA_URL='https://kjizkbhbnwjezxlemlda.supabase.co';
 const SUPA_KEY='sb_publishable_jtWPPDaAZwV40sO_3AmaTg_WuyaLVkN';
-let DB=null, SYNC_ON=false;
-try{ if(window.supabase && SUPA_URL) DB=window.supabase.createClient(SUPA_URL,SUPA_KEY); }catch(e){ DB=null; }
+let DB=null, SYNC_ON=false, ME=null, LOCS=[];
+try{ if(window.supabase) DB=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true}}); }catch(e){ DB=null; }
 
 const mapOrder=o=>({id:String(o.id),n:o.name,ph:o.phone,a:o.address,z:o.zone,r:o.restaurant,
   amt:o.amount|0,fee:o.fee|0,pay:o.pay,st:o.status,cr:o.courier||'',nt:o.note||'',settled:!!o.settled,
@@ -13,59 +13,239 @@ const mapZone=z=>({id:z.id,n:z.name,f:z.fee|0});
 const mapCourier=c=>({id:c.id,n:c.name,ph:c.phone||'',on:!!c.online,s:''});
 const mapCustomer=c=>({id:c.id,n:c.name,ph:c.phone});
 const replaceArr=(arr,rows)=>{arr.splice(0,arr.length,...rows);};
+STLBL.assigned='اتوزّع';STLBL.onway='في الطريق';STLBL.cancel=STLBL.cancel||'ملغي';
+if(typeof ASTL!=='undefined'){ASTL.assigned='اتوزّع';ASTL.onway='في الطريق';}
 
+const meFrom=s=>{const u=s&&s.user;if(!u)return null;const m=u.app_metadata||{};
+  return {email:u.email,role:m.role||'customer',courier:m.courier||'',phone:(u.email||'').split('@')[0],token:s.access_token,refresh:s.refresh_token,exp:s.expires_at};};
+
+/* ---- alerts ---- */
+let _ac=null;
+function beep(){try{_ac=_ac||new (window.AudioContext||window.webkitAudioContext)();const o=_ac.createOscillator(),g=_ac.createGain();
+  o.type='sine';o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(_ac.destination);o.start();
+  setTimeout(()=>{o.frequency.value=1175;},160);setTimeout(()=>{o.stop();},360);}catch(e){}}
+function notify(title,body){try{if('Notification' in window&&Notification.permission==='granted')new Notification(title,{body,icon:'icon-180.png'});}catch(e){}}
+function adminBanner(o){
+  const p=$('#adminPanel');if(!p)return;let b=$('#newAlert');
+  if(!b){b=document.createElement('div');b.id='newAlert';b.className='newalert';p.prepend(b);}
+  b.innerHTML=`<span>🔔 أوردر جديد #${esc(o.id)} · ${esc(o.n)} · ${money(o.amt)}</span><button id="naGo">عرض</button><button id="naX">✕</button>`;
+  b.hidden=false;
+  $('#naGo').onclick=()=>{const t=document.querySelector('#aTabs [data-atab=orders]');t&&t.click();b.hidden=true;};
+  $('#naX').onclick=()=>{b.hidden=true;};
+  clearTimeout(b._t);b._t=setTimeout(()=>{b.hidden=true;},25000);
+}
+let SEEN=null, PREV={};
+function checkAlerts(){
+  if(!ME)return;
+  const ids=new Set(ORDERS.map(o=>o.id));
+  if(SEEN===null){SEEN=ids;PREV={};ORDERS.forEach(o=>PREV[o.id]=o.st);return;}
+  const fresh=ORDERS.filter(o=>!SEEN.has(o.id));
+  fresh.forEach(o=>{
+    if(ME.role==='admin'){adminBanner(o);toast('🔔 أوردر جديد #'+o.id);notify('أوردر جديد #'+o.id,o.n+' · '+money(o.amt));beep();}
+    else if(ME.role==='courier'){toast('🛵 أوردر جديد ليك #'+o.id);notify('أوردر جديد ليك',o.n);beep();}
+  });
+  if(ME.role==='customer')ORDERS.forEach(o=>{if(PREV[o.id]&&PREV[o.id]!==o.st){toast('طلبك #'+o.id+': '+(STLBL[o.st]||o.st));notify('طلبك #'+o.id,STLBL[o.st]||o.st);}});
+  SEEN=ids;PREV={};ORDERS.forEach(o=>PREV[o.id]=o.st);
+}
+
+/* ---- data ---- */
+function renderAllViews(){
+  renderCats();renderRestaurants();renderProducts();renderMenuHead();renderCartBar();renderCourier();
+  if(typeof renderAdmin==='function')renderAdmin();renderTrack();
+}
+async function loadCatalog(){
+  if(!DB)return;
+  const [p,r,z]=await Promise.all([DB.from('products').select('*').order('id'),DB.from('restaurants').select('*').order('id'),DB.from('zones').select('*').order('id')]);
+  if(!p.error)replaceArr(PRODUCTS,p.data.map(mapProduct));
+  if(!r.error)replaceArr(RESTS,r.data.map(mapRest));
+  if(!z.error)replaceArr(ZONES,z.data.map(mapZone));
+}
+async function loadPrivate(){
+  if(!DB||!ME)return;
+  const [o,c,cu]=await Promise.all([DB.from('orders').select('*').order('ts',{ascending:false}),
+    DB.from('couriers').select('*').order('id'),DB.from('customers').select('*').order('id')]);
+  if(!o.error)replaceArr(ORDERS,o.data.map(mapOrder));
+  if(!c.error)replaceArr(COURIERS,c.data.map(mapCourier));
+  if(!cu.error)replaceArr(CUSTOMERS,cu.data.map(mapCustomer));
+  await loadLocs();
+}
+async function loadLocs(){
+  if(!DB||!ME)return;
+  const r=await DB.from('courier_locations').select('*');
+  if(!r.error)LOCS=r.data;
+}
 async function syncLoad(){
   if(!DB)return;
   try{
-    const [o,p,r,z,c,cu]=await Promise.all([
-      DB.from('orders').select('*').order('ts',{ascending:false}),
-      DB.from('products').select('*').order('id'),
-      DB.from('restaurants').select('*').order('id'),
-      DB.from('zones').select('*').order('id'),
-      DB.from('couriers').select('*').order('id'),
-      DB.from('customers').select('*').order('id')]);
-    if(o.error)throw o.error;
-    replaceArr(ORDERS,o.data.map(mapOrder));
-    replaceArr(PRODUCTS,p.data.map(mapProduct));
-    replaceArr(RESTS,r.data.map(mapRest));
-    replaceArr(ZONES,z.data.map(mapZone));
-    replaceArr(COURIERS,c.data.map(mapCourier));
-    replaceArr(CUSTOMERS,cu.data.map(mapCustomer));
-    SYNC_ON=true;
-    renderCats();renderRestaurants();renderProducts();renderMenuHead();renderCartBar();renderCourier();renderAdmin();
+    await loadCatalog();
+    if(ME)await loadPrivate(); else{replaceArr(ORDERS,[]);replaceArr(COURIERS,[]);replaceArr(CUSTOMERS,[]);LOCS=[];}
+    SYNC_ON=true;renderAllViews();checkAlerts();
     const b=$('#syncChip'); if(b){b.textContent='● مباشر · متزامن';b.classList.add('live');}
-  }catch(e){ console.warn('sync load failed, local demo data',e); }
+  }catch(e){ console.warn('sync load failed',e); }
 }
-function syncSub(){
-  if(!DB)return;
-  const apply=(table,msg)=>{
-    const row=msg.new||{}, old=msg.old||{};
-    const A={orders:ORDERS,products:PRODUCTS,restaurants:RESTS,zones:ZONES,couriers:COURIERS,customers:CUSTOMERS}[table];
-    const M={orders:mapOrder,products:mapProduct,restaurants:mapRest,zones:mapZone,couriers:mapCourier,customers:mapCustomer}[table];
-    if(!A)return;
-    const key=v=>String(v.id);
-    if(msg.eventType==='DELETE'){const i=A.findIndex(x=>key(x)===key(old));if(i>=0)A.splice(i,1);}
-    else{
-      const v=M(row);const i=A.findIndex(x=>key(x)===key(v));
-      if(i>=0)A[i]=v; else if(table==='orders')A.unshift(v); else A.push(v);
-    }
-    if(table==='products'){renderCats();renderProducts();}
-    if(table==='restaurants'){renderRestaurants();}
-    if(table==='orders'){renderCourier();}
-    renderAdmin();
-  };
-  ['orders','products','restaurants','zones','couriers','customers'].forEach(t=>{
-    DB.channel('w-'+t).on('postgres_changes',{event:'*',schema:'public',table:t},m=>apply(t,m)).subscribe();
-  });
+let _t=null,_kinds=new Set();
+function onSignal(kind){
+  _kinds.add(kind);clearTimeout(_t);
+  _t=setTimeout(async()=>{
+    const k=_kinds;_kinds=new Set();
+    if(k.size===1&&k.has('loc')){await loadLocs();renderTrack();if(typeof ATAB!=='undefined'&&ATAB==='map')renderAMap();}
+    else await syncLoad();
+  },250);
 }
-/* write-through helpers: local change is applied by caller; these persist + report */
-function dbIns(table,row){ if(!DB)return Promise.resolve(); return DB.from(table).insert(row).then(r=>{if(r.error)console.warn('db insert',table,r.error);}); }
-function dbUpd(table,match,patch){ if(!DB)return Promise.resolve(); return DB.from(table).update(patch).match(match).then(r=>{if(r.error)console.warn('db update',table,r.error);}); }
-function dbDel(table,match){ if(!DB)return Promise.resolve(); return DB.from(table).delete().match(match).then(r=>{if(r.error)console.warn('db delete',table,r.error);}); }
+let CH=null;
+function subscribe(){
+  if(!DB||!ME)return;unsubscribe();
+  CH=DB.channel('w-sig').on('postgres_changes',{event:'INSERT',schema:'public',table:'signals'},m=>onSignal((m.new||{}).kind)).subscribe();
+}
+function unsubscribe(){if(CH){try{DB.removeChannel(CH);}catch(e){}CH=null;}}
+
+/* ---- write helpers ---- */
+const fail=(w,e)=>{console.warn('db',w,e);toast('تعذّر الحفظ: '+((e&&e.message)||'صلاحية'));};
+function dbIns(table,row){ if(!DB)return Promise.resolve({}); return DB.from(table).insert(row).then(r=>{if(r.error)fail('insert '+table,r.error);return r;}); }
+function dbUpd(table,match,patch){ if(!DB)return Promise.resolve({}); return DB.from(table).update(patch).match(match).then(r=>{if(r.error){fail('update '+table,r.error);syncLoad();}return r;}); }
+function dbDel(table,match){ if(!DB)return Promise.resolve({}); return DB.from(table).delete().match(match).then(r=>{if(r.error)fail('delete '+table,r.error);return r;}); }
 const orderRow=o=>({id:String(o.id),name:o.n,phone:o.ph||'',address:o.a,zone:o.z,restaurant:o.r,
   amount:o.amt|0,fee:o.fee|0,pay:o.pay,status:o.st,courier:o.cr||'',note:o.nt||'',settled:!!o.settled,
   ts:new Date(o.ts||Date.now()).toISOString()});
 const productRow=p=>({name:p.n,restaurant:p.c,category:p.cat,price:p.p|0,emoji:p.e});
 const newOrderId=()=>'W'+Date.now().toString(36).toUpperCase();
 
-syncLoad().then(syncSub);
+/* ---- auth ---- */
+const ROLE_VIEW={customer:'customer',courier:'courier',admin:'admin-dash'};
+function bridgeAuth(){
+  try{
+    if(window.WasallyBridge&&ME){
+      if(WasallyBridge.onAuth)WasallyBridge.onAuth(JSON.stringify({access_token:ME.token,refresh_token:ME.refresh,email:ME.email,role:ME.role,courier:ME.courier,expires_at:ME.exp}));
+      if(WasallyBridge.requestFcmToken)WasallyBridge.requestFcmToken();
+    }
+  }catch(e){}
+}
+window.__fcmToken=async function(token){
+  if(!DB||!ME||!token)return;
+  await DB.from('device_tokens').upsert({role:ME.role,owner:ME.email,token:token},{onConflict:'role,owner'});
+};
+function askNotif(){
+  if(!('Notification' in window)||Notification.permission!=='default'||localStorage.getItem('w_notif'))return;
+  localStorage.setItem('w_notif','1');
+  const c=openModal(`<h3>تفعيل الإشعارات 🔔</h3><p class="mp">عشان نبلّغك فورًا بالأوردرات الجديدة وتغيّر حالة الطلب، وصلي محتاج إذن الإشعارات.</p>
+    <div class="mact"><button class="mbtn gold" id="nOk">تفعيل</button><button class="mbtn" id="nNo">مش دلوقتي</button></div>`);
+  $('#nOk').onclick=()=>{closeModal();try{Notification.requestPermission();}catch(e){}};
+  $('#nNo').onclick=closeModal;
+}
+async function afterLogin(){
+  auth[ME.role]=true;
+  await syncLoad();subscribe();bridgeAuth();
+  show(ROLE_VIEW[ME.role]);
+  if(ME.role!=='customer')setTimeout(askNotif,1200);
+}
+async function appLogin(role,email,pw,allowSignup){
+  if(!DB){toast('مفيش اتصال بالسيرفر');return;}
+  let r=await DB.auth.signInWithPassword({email,password:pw});
+  if(r.error&&allowSignup&&/invalid/i.test(r.error.message)){
+    const s=await DB.auth.signUp({email,password:pw});
+    if(s.error||!s.data.session){toast(role==='customer'?'الكود غلط لرقم الموبايل ده':'بيانات الدخول غلط');return;}
+    r={data:s.data,error:null};
+  }
+  if(r.error||!r.data.session){toast('بيانات الدخول غلط');return;}
+  const me=meFrom(r.data.session);
+  if(me.role!==role){await DB.auth.signOut();toast('الحساب ده مش مسموح له بالدخول هنا');return;}
+  ME=me;SEEN=null;await afterLogin();toast(role==='admin'?'أهلاً بيك في لوحة تحكم وصلي':(role==='courier'?'أهلاً بيك يا مندوب':'أهلاً بيك في وصلي'));
+}
+async function authSignOut(){
+  stopShare();unsubscribe();
+  try{if(window.WasallyBridge&&WasallyBridge.onLogout)WasallyBridge.onLogout();}catch(e){}
+  try{if(DB)await DB.auth.signOut();}catch(e){}
+  ME=null;SEEN=null;Object.keys(auth).forEach(k=>auth[k]=false);
+  replaceArr(ORDERS,[]);replaceArr(COURIERS,[]);replaceArr(CUSTOMERS,[]);LOCS=[];
+  renderAllViews();
+}
+
+/* ---- courier location sharing ---- */
+const SHARE={wid:null,timer:null,order:null,last:null,sent:0};
+function pushLoc(){
+  if(!DB||!ME||ME.role!=='courier'||!SHARE.last)return;
+  const now=Date.now();if(now-SHARE.sent<9000)return;SHARE.sent=now;
+  const p=SHARE.last.coords;
+  DB.from('courier_locations').upsert({courier:ME.courier,order_id:String(SHARE.order||''),lat:p.latitude,lng:p.longitude,accuracy:p.accuracy||null,updated_at:new Date().toISOString()},{onConflict:'courier'})
+    .then(r=>{if(r.error)console.warn('loc',r.error);});
+}
+function startShare(orderId){
+  if(!ME)return;
+  SHARE.order=orderId;
+  if(window.WasallyBridge&&WasallyBridge.startLocationShare){
+    try{WasallyBridge.startLocationShare(SUPA_URL,SUPA_KEY,ME.token,'courier_locations',String(orderId));SHARE.native=true;return;}catch(e){}
+  }
+  if(!navigator.geolocation){toast('الجهاز مش بيدعم تحديد الموقع');return;}
+  if(SHARE.wid!==null)return;
+  const go=()=>{
+    SHARE.wid=navigator.geolocation.watchPosition(p=>{SHARE.last=p;pushLoc();},
+      e=>{toast('اسمح بالموقع عشان العميل يتابعك');stopShare(true);},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+    SHARE.timer=setInterval(pushLoc,15000);
+  };
+  openModal(`<h3>مشاركة موقعك 📍</h3><p class="mp">وصلي هيشارك موقعك مع العميل أثناء التوصيل بس، وبيقف أول ما تسلّم الطلب.</p>
+    <div class="mact"><button class="mbtn gold" id="lOk">موافق</button><button class="mbtn" id="lNo">لا</button></div>`);
+  $('#lOk').onclick=()=>{closeModal();go();};$('#lNo').onclick=closeModal;
+}
+function stopShare(keepOrder){
+  if(SHARE.wid!==null){try{navigator.geolocation.clearWatch(SHARE.wid);}catch(e){}SHARE.wid=null;}
+  if(SHARE.timer){clearInterval(SHARE.timer);SHARE.timer=null;}
+  if(SHARE.native){try{WasallyBridge.stopLocationShare();}catch(e){}SHARE.native=false;}
+  SHARE.last=null;if(!keepOrder)SHARE.order=null;
+}
+
+/* ---- maps (Leaflet + CARTO dark) ---- */
+const TILE='https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+const mk=()=>window.L&&L.divIcon({className:'mk',html:'🛵',iconSize:[34,34],iconAnchor:[17,17]});
+let TM=null,TMK=null,AM=null,AMK={};
+function mkMap(id){const m=L.map(id,{zoomControl:true,attributionControl:false}).setView([31.0409,31.3785],13);
+  L.tileLayer(TILE,{maxZoom:19,subdomains:'abcd'}).addTo(m);return m;}
+function renderTrack(){
+  const card=$('#trackCard');if(!card)return;
+  const act=(ME&&ME.role==='customer')?ORDERS.filter(o=>o.st==='onway'):[];
+  if(!act.length){card.hidden=true;return;}
+  card.hidden=false;const o=act[0];
+  const loc=LOCS.find(l=>l.courier===o.cr);
+  $('#trackSt').textContent='أوردر #'+o.id+' · المندوب '+o.cr;
+  const fresh=loc&&(Date.now()-new Date(loc.updated_at).getTime())<10*60000;
+  $('#trackNote').textContent=fresh?'المندوب في الطريق ليك 🛵':'المندوب في الطريق · لسه بيحدّد موقعه';
+  if(!window.L)return;
+  if(!TM){TM=mkMap('trackMap');}
+  setTimeout(()=>TM.invalidateSize(),50);
+  if(fresh){const ll=[loc.lat,loc.lng];
+    if(!TMK)TMK=L.marker(ll,{icon:mk()}).addTo(TM);else TMK.setLatLng(ll);TM.setView(ll,15);}
+}
+function renderAMap(){
+  const box=$('#atab-map');if(!box)return;
+  if(!window.L){box.innerHTML='<div class="empty">الخريطة محتاجة اتصال بالإنترنت</div>';return;}
+  if(!AM){box.innerHTML='<div id="adminMap"></div><div id="mapList" class="maplist"></div>';AM=mkMap('adminMap');}
+  setTimeout(()=>AM.invalidateSize(),50);
+  const live=LOCS.filter(l=>(Date.now()-new Date(l.updated_at).getTime())<10*60000);
+  const seen={};
+  live.forEach(l=>{const ll=[l.lat,l.lng];seen[l.courier]=1;
+    const ord=ORDERS.find(o=>o.cr===l.courier&&o.st==='onway');
+    const tip=l.courier+(ord?' · أوردر #'+ord.id:'');
+    if(AMK[l.courier]){AMK[l.courier].setLatLng(ll).setTooltipContent(tip);}
+    else AMK[l.courier]=L.marker(ll,{icon:mk()}).addTo(AM).bindTooltip(tip,{permanent:true,direction:'top'});});
+  Object.keys(AMK).forEach(k=>{if(!seen[k]){AM.removeLayer(AMK[k]);delete AMK[k];}});
+  if(live.length&&!AM._fit){AM.fitBounds(live.map(l=>[l.lat,l.lng]),{maxZoom:15,padding:[40,40]});AM._fit=1;}
+  $('#mapList').innerHTML=live.length?live.map(l=>{const ord=ORDERS.find(o=>o.cr===l.courier&&o.st==='onway');
+    return `<div class="mrow"><b>🛵 ${esc(l.courier)}</b><span>${ord?'أوردر #'+esc(ord.id)+' · '+esc(ord.n):'متاح بدون أوردر'}</span><small>${new Date(l.updated_at).toLocaleTimeString('ar-EG')}</small></div>`;}).join('')
+    :'<div class="empty">مفيش مناديب بيشاركوا موقعهم دلوقتي</div>';
+}
+
+/* ---- startup: catalog for everyone, restore session ---- */
+(async function init(){
+  if(!DB)return;
+  try{
+    await loadCatalog();renderAllViews();
+    const {data}=await DB.auth.getSession();
+    if(data&&data.session){
+      ME=meFrom(data.session);
+      const h=location.hash||'';
+      const home={customer:['','#welcome','#customer','#clogin'],courier:['#courier','#klogin'],admin:['#admin','#admin-dash']}[ME.role]||[];
+      auth[ME.role]=true;await syncLoad();subscribe();bridgeAuth();
+      if(home.includes(h))show(ROLE_VIEW[ME.role]);
+    }else{ const b=$('#syncChip'); if(b){b.textContent='● مباشر · متزامن';b.classList.add('live');} }
+  }catch(e){console.warn('init',e);}
+})();
+DB&&DB.auth.onAuthStateChange((ev,s)=>{if(ME&&s){ME.token=s.access_token;ME.refresh=s.refresh_token;ME.exp=s.expires_at;if(ev==='TOKEN_REFRESHED')bridgeAuth();}});

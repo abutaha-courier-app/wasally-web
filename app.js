@@ -209,13 +209,14 @@ function renderSheet(){
     const items2=cartItems(), z=ZONES[st.zone], tt=subTotal()+z.f;
     const num=(typeof newOrderId==='function')?newOrderId():String(Date.now()).slice(-6);
     const restName=items2.length?items2[0].c:'طلب';
-    const ord={id:num,n:nm,ph:ph,r:restName,a:z.n+' · '+ad,z:z.n,amt:tt,fee:z.f,pay:(st.pay==='cash'?'كاش':'أونلاين'),st:'new',cr:'',nt:(st.form.nt||'').trim(),settled:false,ts:Date.now()};
+    const lp=(typeof ME!=='undefined'&&ME&&ME.role==='customer')?ME.phone:ph;
+    const ord={id:num,n:nm,ph:lp,r:restName,a:z.n+' · '+ad,z:z.n,amt:tt,fee:z.f,pay:(st.pay==='cash'?'كاش':'أونلاين'),st:'new',cr:'',nt:((st.form.nt||'').trim()+(lp!==ph?' · رقم للتواصل: '+ph:'')).trim(),settled:false,ts:Date.now()};
     ORDERS.unshift(ord);
     AROWS.unshift({id:num,c:nm,ph:ph,z:z.n,d:'لم يُوزّع',amt:tt,st:'جديد',k:'new'});
     let cu=CUSTOMERS.find(x=>x.ph===ph);
     if(!cu){cu={id:Date.now(),n:nm,ph:ph};CUSTOMERS.push(cu);if(typeof dbIns==='function')dbIns('customers',{name:nm,phone:ph});}
     else if(cu.n!==nm){cu.n=nm;if(typeof dbUpd==='function')dbUpd('customers',{phone:ph},{name:nm});}
-    if(typeof dbIns==='function')dbIns('orders',orderRow(ord));
+    if(typeof dbIns==='function')dbIns('orders',orderRow(ord)).then(r=>{if(r&&r.error){ORDERS.shift();AROWS.shift();st.confirmed=null;renderSheet();renderCourier();toast('تعذّر إرسال الطلب، سجّل دخولك وحاول تاني');}else if(typeof syncLoad==='function')syncLoad();});
     st.confirmed={no:num,total:tt,courier:'أحمد سمير',pay:st.pay,n:nm,ph:ph,ad:z.n+' · '+ad};
     renderSheet();renderCourier();if(typeof renderAdmin==='function')renderAdmin();toast('تم تأكيد الطلب ✓');
   };
@@ -239,12 +240,16 @@ function renderCourier(){
       <div class="oname">${o.n}</div>
       <div class="ostops"><span>🏪 استلام من: ${o.r}</span><span>🏠 تسليم: ${o.a}</span>${o.ph?`<span>📞 ${o.ph}</span>`:''}<span>💵 ${o.pay} · ${money(o.amt)}</span></div>
       <div class="ofoot"><span class="amt">${money(o.amt)}</span>
-        <div class="acts"><button class="ok" data-st="done" data-id="${o.id}">تم التسليم</button>
+        <div class="acts">${(o.st==='new'||o.st==='assigned')?`<button class="go" data-st="onway" data-id="${o.id}">🛵 بدء التوصيل</button>`:''}<button class="ok" data-st="done" data-id="${o.id}">تم التسليم</button>
         <button class="wa" data-st="late" data-id="${o.id}">تأجيل</button>
         <button class="no" data-st="rej" data-id="${o.id}">رفض</button></div></div></div>`).join('');
   $('#cOrders').querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{
-    const o=ORDERS.find(x=>x.id===b.dataset.id);o.st=b.dataset.st;
+    const o=ORDERS.find(x=>x.id===b.dataset.id);if(!o)return;o.st=b.dataset.st;
     if(typeof dbUpd==='function')dbUpd('orders',{id:String(o.id)},{status:o.st});
+    if(typeof startShare==='function'){
+      if(o.st==='onway')startShare(o.id);
+      else if(!ORDERS.some(x=>x.st==='onway'))stopShare();
+    }
     toast('أوردر #'+o.id+' · '+STLBL[o.st]);renderCourier();if(typeof renderAdmin==='function')renderAdmin();});
 }
 /* renderAdmin lives in admin.js */
@@ -268,19 +273,20 @@ const okPhone=s=>/^01\d{9}$/.test(s);
 $('#cLogin').onclick=()=>{
   const ph=$('#cPhone').value.replace(/\s/g,''), cd=$('#cCode').value.trim();
   if(!okPhone(ph)){toast('اكتب رقم موبايل مصري صحيح · 11 رقم');return;}
-  if(!/^\d{4}$/.test(cd)){toast('اكتب كود التحقق · 4 أرقام');return;}
-  auth.customer=true;show('customer');toast('أهلاً بيك في وصلي');
+  if(!/^\d{4}$/.test(cd)){toast('اكتب كود الدخول · 4 أرقام');return;}
+  appLogin('customer',ph+'@wasally.app','w'+cd+ph,true);
 };
 $('#kLogin').onclick=()=>{
-  const ph=$('#kPhone').value.replace(/\s/g,'');
+  const ph=$('#kPhone').value.replace(/\s/g,''), pw=$('#kPass').value;
   if(!okPhone(ph)){toast('اكتب رقم موبايل المندوب · 11 رقم');return;}
-  auth.courier=true;show('courier');toast('أهلاً بيك يا مندوب');
+  if(pw.length<6){toast('اكتب كلمة السر');return;}
+  appLogin('courier','c'+ph+'@wasally.app',pw,false);
 };
 $('#doLogin').onclick=()=>{
-  const em=$('#aEmail').value.trim(), pw=$('#aPass').value;
-  if(!okPhone(em)&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('اكتب البريد الإلكتروني أو رقم الموبايل');return;}
+  const em=$('#aEmail').value.trim().toLowerCase(), pw=$('#aPass').value;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){toast('اكتب البريد الإلكتروني');return;}
   if(pw.length<6){toast('كلمة السر 6 حروف على الأقل');return;}
-  auth.admin=true;show('admin-dash');toast('أهلاً بيك في لوحة تحكم وصلي');
+  appLogin('admin',em,pw,false);
 };
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>goto(t.dataset.view));
 $('#q').oninput=e=>{st.q=e.target.value.trim();renderProducts();};
@@ -304,7 +310,7 @@ if(doneDemo){st.confirmed={no:'1058',total:465,courier:'أحمد سمير',pay:'
 
 /* logout */
 function logout(role){
-  auth[role]=false;closeSheet();closeModal&&closeModal();
+  if(typeof authSignOut==='function')authSignOut();auth[role]=false;closeSheet();closeModal&&closeModal();
   if(typeof st!=='undefined')st.confirmed=null;
   show(role==='admin'?'admin':(role==='courier'?'klogin':'clogin'));
   toast('تم تسجيل الخروج');

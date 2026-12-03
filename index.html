@@ -3,16 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>وصلي · ديمو نظام توصيل كامل</title>
+<title>Wasly</title>
+<meta name="application-name" content="Wasly"><meta name="apple-mobile-web-app-title" content="Wasly"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b0905">
 <meta name="description" content="ديمو تجريبي: تطبيق العميل، تطبيق المندوب، ولوحة تحكم الشركة. بيانات تجريبية للعرض فقط.">
-<meta property="og:title" content="وصلي · ديمو نظام توصيل كامل">
+<meta property="og:title" content="Wasly">
 <meta property="og:description" content="تطبيق عميل + تطبيق مندوب + لوحة تحكم، في ديمو واحد. بيانات تجريبية.">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#070b10">
+
 <link rel="icon" href="logo.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=1796271213">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
 <div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div>
@@ -40,7 +42,7 @@
         <h2>دخول العميل</h2>
         <p>سجّل دخولك برقم الموبايل</p>
         <label>رقم الموبايل<input class="ltr" id="cPhone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
-        <label>كود التحقق<input class="ltr" id="cCode" type="tel" inputmode="numeric" maxlength="4" placeholder="• • • •" autocomplete="one-time-code"></label>
+        <label>كود الدخول (4 أرقام)<input class="ltr" id="cCode" type="tel" inputmode="numeric" maxlength="4" placeholder="• • • •" autocomplete="one-time-code"></label>
         <button class="confirm" id="cLogin">دخول</button>
         <div class="hint">نسخة تجريبية · بيانات وهمية</div>
       </div>
@@ -55,6 +57,7 @@
         <h2>دخول المندوب</h2>
         <p>سجّل دخولك برقم الموبايل المسجّل مع الشركة</p>
         <label>رقم الموبايل<input class="ltr" id="kPhone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel"></label>
+        <label>كلمة السر<input id="kPass" type="password" autocomplete="current-password"></label>
         <button class="confirm" id="kLogin">دخول</button>
         <div class="hint">نسخة تجريبية · بيانات وهمية</div>
       </div>
@@ -72,6 +75,7 @@
             <button class="loc lo" id="cLogout" title="تسجيل الخروج">خروج ⎋</button>
             <button class="loc" id="locBtn">📍 <span id="locName">المنصورة</span> ▾</button>
           </div>
+          <div class="trackcard" id="trackCard" hidden><div class="tc-h"><b>📍 تتبّع طلبك</b><span id="trackSt"></span></div><div id="trackMap"></div><div class="tc-n" id="trackNote"></div></div>
           <div class="search"><span>🔍</span><input id="q" placeholder="بتدور على إيه النهاردة؟"></div>
           <div class="cats" id="cats"></div>
           <div class="menuhead" id="menuhead" hidden></div>
@@ -126,7 +130,7 @@
         <span class="logo big"><img src="logo.png" alt=""></span>
         <h2>دخول لوحة التحكم</h2>
         <p>خاص بإدارة شركة وصلي</p>
-        <label>البريد الإلكتروني أو الموبايل<input class="ltr" id="aEmail" type="text" placeholder="name@company.com" autocomplete="username"></label>
+        <label>البريد الإلكتروني<input class="ltr" id="aEmail" type="email" placeholder="name@company.com" autocomplete="username"></label>
         <label>كلمة السر<input id="aPass" type="password" autocomplete="current-password"></label>
         <button class="confirm" id="doLogin">دخول</button>
         <div class="hint">نسخة تجريبية · بيانات وهمية</div>
@@ -142,6 +146,7 @@
       <button data-atab="zones">المناطق</button>
       <button data-atab="couriers">المناديب</button>
       <button data-atab="custs">العملاء</button>
+      <button data-atab="map">الخريطة</button>
     </div>
     <div id="atab-dash">
     <div class="crow">
@@ -166,6 +171,7 @@
     <div id="atab-zones" hidden></div>
     <div id="atab-couriers" hidden></div>
     <div id="atab-custs" hidden></div>
+    <div id="atab-map" hidden></div>
     </div>
   </section>
 
@@ -185,11 +191,12 @@
 
 <div class="modal" id="modal"><div class="modal-card" id="modalCard"></div></div>
 <div class="toast" id="toast"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js"></script>
-<script src="admin.js"></script>
-<script src="admin2.js"></script>
-<script src="admin3.js"></script>
-<script src="sync.js"></script>
+<script src="app.js?v=1796271213"></script>
+<script src="admin.js?v=1796271213"></script>
+<script src="admin2.js?v=1796271213"></script>
+<script src="admin3.js?v=1796271213"></script>
+<script src="sync.js?v=1796271213"></script>
 </body>
 </html>
