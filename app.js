@@ -447,7 +447,7 @@ function goto(v){
 /* نسيت كلمة السر: مفيش إيميل في النظام، فالطلب بيروح للإدارة وهي بتعمل كلمة سر جديدة */
 (function(){
   const cfg=[
-    {btn:'#showForgot',box:'#forgotBox',ph:'#fPhone',err:'#fErr',ok:'#fOk',go:'#doForgot',back:'#hideForgot'},
+    {btn:'#showForgot',box:'#forgotBox',ph:'#fgPhone',err:'#fgErr',ok:'#fgOk',go:'#doForgot',back:'#hideForgot'},
     {btn:'#showKForgot',box:'#forgotBoxK',ph:'#kFPhone',err:'#kFErr',ok:'#kFOk',go:'#doKForgot',back:'#hideKForgot'}
   ];
   cfg.forEach(function(c){
